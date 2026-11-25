@@ -28,21 +28,22 @@ import javax.inject.{Inject, Singleton}
 import scala.concurrent.ExecutionContext
 
 @Singleton
-class CreateAmendSupplementaryInformationController @Inject(
+class CreateAmendSupplementaryInformationController @Inject() (
     val authService: EnrolmentsAuthService,
     val lookupService: MtdIdLookupService,
     service: CreateAmendSupplementaryInformationService,
     validatorFactory: CreateAmendSupplementaryInformationValidatorFactory,
     auditService: AuditService,
     cc: ControllerComponents,
-    idGenerator: IdGenerator)(implicit ec: ExecutionContext, appConfig: AppConfig)
-  extends AuthorisedController(cc) {
-  
+    idGenerator: IdGenerator
+)(implicit ec: ExecutionContext, appConfig: AppConfig)
+    extends AuthorisedController(cc) {
+
   override val endpointName: String = "create-amend-supplementary-information"
 
   implicit val endpointLogContext: EndpointLogContext =
     EndpointLogContext(controllerName = "CreateAmendSupplementaryInformationController", endpointName = endpointName)
-  
+
   def createAmend(nino: String, taxYear: String): Action[JsValue] =
     authorisedAction(nino).async(parse.json) { implicit request =>
       implicit val ctx: RequestContext = RequestContext.from(idGenerator, endpointLogContext)
@@ -64,4 +65,5 @@ class CreateAmendSupplementaryInformationController @Inject(
 
       requestHandler.handleRequest()
     }
+
 }
