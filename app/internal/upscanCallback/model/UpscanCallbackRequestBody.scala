@@ -16,7 +16,7 @@
 
 package internal.upscanCallback.model
 
-import play.api.libs.json.{JsError, Reads, __}
+import play.api.libs.json.{JsError, Json, OFormat, OWrites, Reads, __}
 
 trait UpscanCallbackRequestBody {
   val reference: String
@@ -31,4 +31,10 @@ object UpscanCallbackRequestBody {
       case other    => Reads(_ => JsError(__ \ "fileStatus", s"Unknown fileStatus: $other"))
     }
 
+  implicit val writes: OWrites[UpscanCallbackRequestBody] = {
+    case successBody: UpscanCallbackSuccessRequestBody => Json.toJsObject(successBody)
+    case failureBody: UpscanCallbackFailureRequestBody => Json.toJsObject(failureBody)
+  }
+
+  implicit val format: OFormat[UpscanCallbackRequestBody] = OFormat(reads, writes)
 }
