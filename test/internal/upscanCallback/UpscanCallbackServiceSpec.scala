@@ -21,11 +21,10 @@ import api.models.outcomes.ResponseWrapper
 import api.services.ServiceSpec
 import internal.upscanCallback.UpscanCallbackFixtures.successRequestBody
 import internal.upscanCallback.model.UpscanCallbackRequestData
-import uk.gov.hmrc.mongo.test.MongoSupport
 
 import scala.concurrent.Future
 
-class UpscanCallbackServiceSpec extends ServiceSpec with MongoSupport {
+class UpscanCallbackServiceSpec extends ServiceSpec {
 
   val requestData: UpscanCallbackRequestData = UpscanCallbackRequestData(
     body = successRequestBody
