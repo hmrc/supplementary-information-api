@@ -20,7 +20,8 @@ import api.models.domain.TaxYear
 import api.models.errors.*
 import api.services.*
 import api.support.IntegrationBaseSpec
-import v1.retrieveSupplementaryDocumentInformation.model.response.RetrieveSupplementaryDocumentInformationResponse
+import v1.retrieveSupplementaryDocumentInformation.RetrieveSupplementaryDocumentInformationFixtures.*
+import v1.retrieveSupplementaryDocumentInformation.model.response.{Document, RetrieveSupplementaryDocumentInformationResponse}
 import com.github.tomakehurst.wiremock.stubbing.StubMapping
 import play.api.http.HeaderNames.ACCEPT
 import play.api.http.Status.*
@@ -54,28 +55,45 @@ class RetrieveSupplementaryDocumentInformationControllerISpec extends Integratio
     }
 
     "return only the matching documents" when {
-      "query parameters are supplied" in new Test {
-        override def queryParams: Seq[(String, String)] = List("status" -> "requested", "status" -> "failed")
+      def filterTest(scenario: String, params: Seq[(String, String)], expectedDocuments: Seq[Document]): Unit =
+        s"$scenario" in new Test {
+          override def queryParams: Seq[(String, String)] = params
 
-        override def setupStubs(): StubMapping = {
-          AuditStub.audit()
-          MtdIdLookupStub.ninoFound(nino)
-          AuthStub.authorised()
+          override def setupStubs(): StubMapping = {
+            AuditStub.audit()
+            MtdIdLookupStub.ninoFound(nino)
+            AuthStub.authorised()
 
-          DownstreamStub.onSuccess(
-            method = DownstreamStub.GET,
-            uri = downstreamUri,
-            queryParams = downstreamQueryParams,
-            status = OK,
-            body = RetrieveSupplementaryDocumentInformationFixtures.downstreamResponseJson
-          )
+            DownstreamStub.onSuccess(
+              method = DownstreamStub.GET,
+              uri = downstreamUri,
+              queryParams = downstreamQueryParams,
+              status = OK,
+              body = downstreamResponseJson
+            )
+          }
+
+          val response: WSResponse = await(request().get())
+          response.status shouldBe OK
+          response.json shouldBe Json.toJson(RetrieveSupplementaryDocumentInformationResponse(expectedDocuments))
         }
 
-        val response: WSResponse = await(request().get())
-        response.status shouldBe OK
-        response.json shouldBe Json.toJson(
-          RetrieveSupplementaryDocumentInformationResponse(List(RetrieveSupplementaryDocumentInformationFixtures.requestedDocument)))
-      }
+      val input = List(
+        ("a documentId is supplied", List("documentId" -> failedDocument.documentId), List(failedDocument)),
+        ("selected=true is supplied", List("selected" -> "true"), List(selectedDocument)),
+        ("selected=false is supplied", List("selected" -> "false"), List(deselectedDocument)),
+        ("a single status is supplied", List("status" -> "failed"), List(failedDocument)),
+        (
+          "multiple statuses are supplied",
+          List("status" -> "requested", "status" -> "failed"),
+          List(requestedDocument, failedDocument, requestedDocumentWithName)),
+        (
+          "all query parameters are supplied",
+          List("documentId" -> selectedDocument.documentId, "selected" -> "true", "status" -> "success"),
+          List(selectedDocument))
+      )
+
+      input.foreach(filterTest.tupled)
     }
 
     "return error according to spec" when {

@@ -71,37 +71,51 @@ class RetrieveSupplementaryDocumentInformationResponseSpec extends UnitSpec {
         }
       }
 
-      "return only the matching document" when {
+      "return only the matching documents" when {
         "a documentId is supplied" in {
-          responseModel.filteredBy(Some(DocumentId(requestedDocument.documentId)), None, Nil).documents shouldBe List(requestedDocument)
+          responseModel.filteredBy(Some(DocumentId(failedDocument.documentId)), None, Nil).documents shouldBe List(failedDocument)
         }
 
         "selected=true is supplied" in {
-          responseModel.filteredBy(None, Some(true), Nil).documents shouldBe List(successDocument)
+          responseModel.filteredBy(None, Some(true), Nil).documents shouldBe List(selectedDocument)
         }
 
-        "selected=false is supplied (a missing selected flag does not count as false)" in {
-          responseModel.filteredBy(None, Some(false), Nil).documents shouldBe empty
+        "selected=false is supplied (documents without a selected flag are not returned)" in {
+          responseModel.filteredBy(None, Some(false), Nil).documents shouldBe List(deselectedDocument)
         }
 
-        "a status is supplied" in {
-          responseModel.filteredBy(None, None, List(DocumentStatus.success)).documents shouldBe List(successDocument)
+        "status=requested is supplied" in {
+          responseModel.filteredBy(None, None, List(DocumentStatus.requested)).documents shouldBe
+            List(requestedDocument, requestedDocumentWithName)
         }
-      }
 
-      "return every document matching any of the statuses" when {
+        "status=success is supplied" in {
+          responseModel.filteredBy(None, None, List(DocumentStatus.success)).documents shouldBe List(selectedDocument, deselectedDocument)
+        }
+
+        "status=failed is supplied" in {
+          responseModel.filteredBy(None, None, List(DocumentStatus.failed)).documents shouldBe List(failedDocument)
+        }
+
         "multiple statuses are supplied" in {
-          responseModel.filteredBy(None, None, List(DocumentStatus.success, DocumentStatus.requested)) shouldBe responseModel
+          responseModel.filteredBy(None, None, List(DocumentStatus.requested, DocumentStatus.failed)).documents shouldBe
+            List(requestedDocument, failedDocument, requestedDocumentWithName)
+        }
+
+        "all filters are supplied" in {
+          responseModel
+            .filteredBy(Some(DocumentId(selectedDocument.documentId)), Some(true), List(DocumentStatus.success))
+            .documents shouldBe List(selectedDocument)
         }
       }
 
       "return no documents" when {
-        "nothing matches" in {
-          responseModel.filteredBy(None, None, List(DocumentStatus.failed)).documents shouldBe empty
+        "no document has the supplied documentId" in {
+          responseModel.filteredBy(Some(DocumentId("00000000-0000-0000-0000-000000000000")), None, Nil).documents shouldBe empty
         }
 
         "the filters contradict each other" in {
-          responseModel.filteredBy(Some(DocumentId(successDocument.documentId)), Some(false), Nil).documents shouldBe empty
+          responseModel.filteredBy(Some(DocumentId(selectedDocument.documentId)), Some(false), Nil).documents shouldBe empty
         }
       }
     }

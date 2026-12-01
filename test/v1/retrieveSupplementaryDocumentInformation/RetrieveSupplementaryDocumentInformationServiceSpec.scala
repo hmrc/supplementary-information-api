@@ -51,14 +51,14 @@ class RetrieveSupplementaryDocumentInformationServiceSpec extends ServiceSpec wi
 
       "return only the documents matching the query parameters" in new Test {
         val filteredRequestData: RetrieveSupplementaryDocumentInformationRequestData =
-          requestData.copy(statuses = List(DocumentStatus.success))
+          requestData.copy(statuses = List(DocumentStatus.failed))
 
         MockedRetrieveSupplementaryDocumentInformationConnector
           .retrieve(filteredRequestData)
           .returns(Future.successful(Right(ResponseWrapper(correlationId, responseModel))))
 
         await(service.retrieve(filteredRequestData)) shouldBe
-          Right(ResponseWrapper(correlationId, RetrieveSupplementaryDocumentInformationResponse(List(successDocument))))
+          Right(ResponseWrapper(correlationId, RetrieveSupplementaryDocumentInformationResponse(List(failedDocument))))
       }
 
       "map errors according to the spec" when {
