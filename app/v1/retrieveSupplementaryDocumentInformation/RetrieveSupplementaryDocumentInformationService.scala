@@ -19,6 +19,7 @@ package v1.retrieveSupplementaryDocumentInformation
 import api.controllers.RequestContext
 import api.models.errors.{InternalError, MtdError, NinoFormatError, NotFoundError, TaxYearFormatError}
 import api.services.{BaseService, ServiceOutcome}
+import cats.implicits.*
 import v1.retrieveSupplementaryDocumentInformation.model.request.RetrieveSupplementaryDocumentInformationRequestData
 import v1.retrieveSupplementaryDocumentInformation.model.response.RetrieveSupplementaryDocumentInformationResponse
 
@@ -35,8 +36,10 @@ class RetrieveSupplementaryDocumentInformationService @Inject() (connector: Retr
     connector
       .retrieve(request)
       .map(
-        _.map(_.map(_.filteredBy(request.documentId, request.selected, request.statuses))).left
-          .map(mapDownstreamErrors(downstreamErrorMap))
+        _.bimap(
+          mapDownstreamErrors(downstreamErrorMap),
+          _.map(_.filteredBy(request.documentId, request.selected, request.statuses))
+        )
       )
 
   private val downstreamErrorMap: Map[String, MtdError] = Map(
