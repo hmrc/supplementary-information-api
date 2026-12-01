@@ -27,6 +27,6 @@ object ResolveStatus extends ResolverSupport {
   private val resolver: Resolver[String, DocumentStatus] = resolvePartialFunction(StatusFormatError)(DocumentStatus.parser)
 
   def apply(values: Seq[String]): Validated[Seq[MtdError], Seq[DocumentStatus]] =
-    values.toList.traverse(resolver).leftMap(_.distinct)
+    values.toList.traverse(resolver).bimap(_.distinct, _.distinct)
 
 }

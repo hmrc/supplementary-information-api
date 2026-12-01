@@ -80,7 +80,7 @@ class RetrieveSupplementaryDocumentInformationValidatorFactorySpec extends UnitS
         }
 
         "multiple statuses are supplied" in new Test {
-          validate(status = List("requested", "success")) shouldBe
+          validate(status = List("requested", "requested", "success")) shouldBe
             parsed(statuses = List(DocumentStatus.requested, DocumentStatus.success))
         }
 
@@ -136,7 +136,7 @@ class RetrieveSupplementaryDocumentInformationValidatorFactorySpec extends UnitS
         }
 
         "several statuses are invalid (only returned once)" in new Test {
-          validate(status = List("banana", "apple")) shouldBe Left(ErrorWrapper(correlationId, StatusFormatError))
+          validate(status = List("banana", "apple", "apple")) shouldBe Left(ErrorWrapper(correlationId, StatusFormatError))
         }
       }
 

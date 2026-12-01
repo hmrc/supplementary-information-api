@@ -35,6 +35,11 @@ class ResolveStatusSpec extends UnitSpec {
         ResolveStatus(List("requested", "success", "failed")) shouldBe
           Valid(List(DocumentStatus.requested, DocumentStatus.success, DocumentStatus.failed))
       }
+
+      "duplicate statuses are supplied (only returned once)" in {
+        ResolveStatus(List("success", "success", "failed")) shouldBe
+          Valid(List(DocumentStatus.success, DocumentStatus.failed))
+      }
     }
 
     "return a single StatusFormatError" when {
