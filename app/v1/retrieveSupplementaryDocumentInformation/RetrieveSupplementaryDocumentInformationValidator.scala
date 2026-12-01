@@ -18,9 +18,9 @@ package v1.retrieveSupplementaryDocumentInformation
 
 import api.config.AppConfig
 import api.controllers.validators.Validator
-import api.controllers.validators.resolvers.{ResolveBoolean, ResolveDetailedTaxYear, ResolveNino, ResolveUuid}
+import api.controllers.validators.resolvers.{ResolveBoolean, ResolveDetailedTaxYear, ResolveDocumentId, ResolveNino}
 import api.models.domain.TaxYear
-import api.models.errors.{DocumentIdFormatError, MtdError, SelectedFormatError}
+import api.models.errors.{MtdError, SelectedFormatError}
 import cats.data.Validated
 import cats.implicits.*
 import v1.retrieveSupplementaryDocumentInformation.model.request.RetrieveSupplementaryDocumentInformationRequestData
@@ -40,7 +40,7 @@ class RetrieveSupplementaryDocumentInformationValidator(
     (
       ResolveNino(nino),
       resolveTaxYear(taxYear),
-      ResolveUuid(documentId, DocumentIdFormatError),
+      ResolveDocumentId(documentId),
       ResolveBoolean(selected, SelectedFormatError),
       ResolveStatus(status)
     ).mapN(RetrieveSupplementaryDocumentInformationRequestData.apply)

@@ -17,7 +17,7 @@
 package v1.retrieveSupplementaryDocumentInformation
 
 import api.config.MockAppConfig
-import api.models.domain.{Nino, TaxYear}
+import api.models.domain.{DocumentId, Nino, TaxYear}
 import api.models.errors.*
 import api.utils.UnitSpec
 import v1.retrieveSupplementaryDocumentInformation.model.request.RetrieveSupplementaryDocumentInformationRequestData
@@ -48,7 +48,13 @@ class RetrieveSupplementaryDocumentInformationValidatorFactorySpec extends UnitS
     factory.validator(nino, taxYear, documentId, selected, status).validateAndWrapResult()
 
   private def parsed(documentId: Option[String] = None, selected: Option[Boolean] = None, statuses: Seq[DocumentStatus] = Nil) =
-    Right(RetrieveSupplementaryDocumentInformationRequestData(Nino(validNino), TaxYear.fromMtd(validTaxYear), documentId, selected, statuses))
+    Right(
+      RetrieveSupplementaryDocumentInformationRequestData(
+        Nino(validNino),
+        TaxYear.fromMtd(validTaxYear),
+        documentId.map(DocumentId.apply),
+        selected,
+        statuses))
 
   "RetrieveSupplementaryDocumentInformationValidatorFactory" when {
     "validator is called" should {

@@ -16,13 +16,13 @@
 
 package v1.retrieveSupplementaryDocumentInformation.model.request
 
-import api.models.domain.{Nino, TaxYear}
+import api.models.domain.{DocumentId, Nino, TaxYear}
 import v1.retrieveSupplementaryDocumentInformation.model.response.DocumentStatus
 
 case class RetrieveSupplementaryDocumentInformationRequestData(
     nino: Nino,
     taxYear: TaxYear,
-    documentId: Option[String],
+    documentId: Option[DocumentId],
     selected: Option[Boolean],
     statuses: Seq[DocumentStatus]
 )

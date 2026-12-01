@@ -16,6 +16,7 @@
 
 package v1.retrieveSupplementaryDocumentInformation.model.response
 
+import api.models.domain.DocumentId
 import api.utils.UnitSpec
 import play.api.libs.json.{JsError, JsValue, Json}
 import v1.retrieveSupplementaryDocumentInformation.RetrieveSupplementaryDocumentInformationFixtures.*
@@ -72,7 +73,7 @@ class RetrieveSupplementaryDocumentInformationResponseSpec extends UnitSpec {
 
       "return only the matching document" when {
         "a documentId is supplied" in {
-          responseModel.filteredBy(Some(requestedDocument.documentId), None, Nil).documents shouldBe List(requestedDocument)
+          responseModel.filteredBy(Some(DocumentId(requestedDocument.documentId)), None, Nil).documents shouldBe List(requestedDocument)
         }
 
         "selected=true is supplied" in {
@@ -100,7 +101,7 @@ class RetrieveSupplementaryDocumentInformationResponseSpec extends UnitSpec {
         }
 
         "the filters contradict each other" in {
-          responseModel.filteredBy(Some(successDocument.documentId), Some(false), Nil).documents shouldBe empty
+          responseModel.filteredBy(Some(DocumentId(successDocument.documentId)), Some(false), Nil).documents shouldBe empty
         }
       }
     }

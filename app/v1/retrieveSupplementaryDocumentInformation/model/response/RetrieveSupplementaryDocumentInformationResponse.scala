@@ -16,15 +16,16 @@
 
 package v1.retrieveSupplementaryDocumentInformation.model.response
 
+import api.models.domain.DocumentId
 import play.api.libs.json.*
 
 case class RetrieveSupplementaryDocumentInformationResponse(documents: Seq[Document]) {
 
-  def filteredBy(documentId: Option[String],
+  def filteredBy(documentId: Option[DocumentId],
                  selected: Option[Boolean],
                  statuses: Seq[DocumentStatus]): RetrieveSupplementaryDocumentInformationResponse =
     copy(documents = documents.filter { document =>
-      documentId.forall(_ == document.documentId) &&
+      documentId.forall(_.documentId == document.documentId) &&
       selected.forall(document.selected.contains) &&
       (statuses.isEmpty || statuses.contains(document.status))
     })
