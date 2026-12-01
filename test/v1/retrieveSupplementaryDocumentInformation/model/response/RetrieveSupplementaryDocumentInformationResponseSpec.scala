@@ -25,15 +25,11 @@ class RetrieveSupplementaryDocumentInformationResponseSpec extends UnitSpec {
   private val emptyArrayJson: JsValue = Json.parse("[]")
 
   private val missingFileIdJson: JsValue = Json.parse(
-    """[{"status": "success", "uploadTimestamp": "2026-08-24T14:10:22Z", "lastUpdatedTimestamp": "2026-08-24T14:12:22Z"}]"""
-  )
-
-  private val missingLastUpdatedTimestampJson: JsValue = Json.parse(
-    """[{"fileId": "abc", "status": "success", "uploadTimestamp": "2026-08-24T14:10:22Z"}]"""
+    """[{"status": "success", "uploadTimestamp": "2026-08-24T14:10:22Z"}]"""
   )
 
   private val invalidStatusJson: JsValue = Json.parse(
-    """[{"fileId": "abc", "status": "failedAcknowledged", "uploadTimestamp": "2026-08-24T14:10:22Z", "lastUpdatedTimestamp": "2026-08-24T14:12:22Z"}]"""
+    """[{"fileId": "abc", "status": "failedAcknowledged", "uploadTimestamp": "2026-08-24T14:10:22Z"}]"""
   )
 
   "RetrieveSupplementaryDocumentInformationResponse" when {
@@ -52,12 +48,6 @@ class RetrieveSupplementaryDocumentInformationResponseSpec extends UnitSpec {
     "read from downstream JSON without a fileId" should {
       "provide a JsError" in {
         missingFileIdJson.validate[RetrieveSupplementaryDocumentInformationResponse] shouldBe a[JsError]
-      }
-    }
-
-    "read from downstream JSON without a lastUpdatedTimestamp" should {
-      "provide a JsError" in {
-        missingLastUpdatedTimestampJson.validate[RetrieveSupplementaryDocumentInformationResponse] shouldBe a[JsError]
       }
     }
 

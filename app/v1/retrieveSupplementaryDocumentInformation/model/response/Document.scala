@@ -26,8 +26,7 @@ case class Document(
     selected: Option[Boolean],
     selectionTimestamp: Option[Timestamp],
     status: DocumentStatus,
-    uploadTimestamp: Timestamp,
-    lastUpdatedTimestamp: Timestamp
+    uploadTimestamp: Timestamp
 )
 
 object Document {
@@ -38,8 +37,7 @@ object Document {
       (JsPath \ "selected").readNullable[Boolean] and
       (JsPath \ "selectionTimestamp").readNullable[Timestamp] and
       (JsPath \ "status").read[DocumentStatus] and
-      (JsPath \ "uploadTimestamp").read[Timestamp] and
-      (JsPath \ "lastUpdatedTimestamp").read[Timestamp]
+      (JsPath \ "uploadTimestamp").read[Timestamp]
   )(Document.apply)
 
   implicit val writes: OWrites[Document] = Json.writes[Document]
