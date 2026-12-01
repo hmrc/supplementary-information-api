@@ -79,8 +79,8 @@ class RetrieveSupplementaryDocumentInformationResponseSpec extends UnitSpec {
           responseModel.filteredBy(None, Some(true), Nil).documents shouldBe List(successDocument)
         }
 
-        "selected=false is supplied (a missing selected flag counts as false)" in {
-          responseModel.filteredBy(None, Some(false), Nil).documents shouldBe List(requestedDocument)
+        "selected=false is supplied (a missing selected flag does not count as false)" in {
+          responseModel.filteredBy(None, Some(false), Nil).documents shouldBe empty
         }
 
         "a status is supplied" in {

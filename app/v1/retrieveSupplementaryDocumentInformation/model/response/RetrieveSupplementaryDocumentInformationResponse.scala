@@ -25,7 +25,7 @@ case class RetrieveSupplementaryDocumentInformationResponse(documents: Seq[Docum
                  statuses: Seq[DocumentStatus]): RetrieveSupplementaryDocumentInformationResponse =
     copy(documents = documents.filter { document =>
       documentId.forall(_ == document.documentId) &&
-      selected.forall(_ == document.selected.getOrElse(false)) &&
+      selected.forall(document.selected.contains) &&
       (statuses.isEmpty || statuses.contains(document.status))
     })
 
