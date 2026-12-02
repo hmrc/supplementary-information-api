@@ -1,0 +1,39 @@
+{
+  "documents": [
+    {
+      "documentId": "11370e18-6e24-453e-b45a-76d3e32ea33d",
+      "documentName": "evidence.pdf",
+      "selected": true,
+      "selectionTimestamp": "2026-11-20T12:00:00.000Z",
+      "status": "success",
+      "uploadTimestamp": "2026-11-20T11:57:00.000Z"
+    },
+    {
+      "documentId": "5d357c39-7b4b-461a-9b27-51206003a052",
+      "documentName": "expenses.pdf",
+      "selected": false,
+      "status": "success",
+      "uploadTimestamp": "2026-11-20T11:56:00.000Z"
+    },
+    {
+      "documentId": "5b0dd9df-d42d-4eae-86ff-013931a56707",
+      "documentName": "invoice.pdf",
+      "selected": false,
+      "selectionTimestamp": "2026-11-20T11:55:00.000Z",
+      "status": "success",
+      "uploadTimestamp": "2026-11-20T11:51:59.440Z"
+    },
+    {
+      "documentId": "22480f29-7f35-564f-c56b-87e4f43fb44e",
+      "documentName": "receipt.png",
+      "status": "failed",
+      "uploadTimestamp": "2026-11-20T11:15:13.100Z"
+    },
+    {
+      "documentId": "33591f30-8a46-475a-967c-98f5a54dc55f",
+      "documentName": "supporting-document.pdf",
+      "status": "requested",
+      "uploadTimestamp": "2026-11-20T11:10:00.000Z"
+    }
+  ]
+}
