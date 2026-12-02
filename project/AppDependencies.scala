@@ -3,17 +3,20 @@ import sbt.*
 object AppDependencies {
 
   private val bootstrapPlayVersion = "10.9.0"
+  private val hmrcMongoVersion     = "2.12.0"
 
   val compile: Seq[ModuleID] = Seq(
-    "uk.gov.hmrc"      %% "bootstrap-backend-play-30" % bootstrapPlayVersion,
-    "org.typelevel"    %% "cats-core"                 % "2.13.0",
-    "com.github.jknack" % "handlebars"                % "4.5.1"
+    "uk.gov.hmrc"       %% "bootstrap-backend-play-30"         % bootstrapPlayVersion,
+    "uk.gov.hmrc.mongo" %% "hmrc-mongo-work-item-repo-play-30" % hmrcMongoVersion,
+    "org.typelevel"     %% "cats-core"                         % "2.13.0",
+    "com.github.jknack"  % "handlebars"                        % "4.5.1"
   )
 
   val test: Seq[ModuleID] = Seq(
-    "uk.gov.hmrc"       %% "bootstrap-test-play-30" % bootstrapPlayVersion,
-    "org.scalamock"     %% "scalamock"              % "7.5.5",
-    "org.scalatestplus" %% "scalacheck-1-19"        % "3.2.20.0"
+    "uk.gov.hmrc"       %% "bootstrap-test-play-30"  % bootstrapPlayVersion,
+    "uk.gov.hmrc.mongo" %% "hmrc-mongo-test-play-30" % hmrcMongoVersion,
+    "org.scalamock"     %% "scalamock"               % "7.5.5",
+    "org.scalatestplus" %% "scalacheck-1-19"         % "3.2.20.0"
   ).map(_ % Test)
 
   val itDependencies: Seq[ModuleID] = Seq(
