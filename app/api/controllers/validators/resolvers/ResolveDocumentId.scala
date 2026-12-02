@@ -19,13 +19,21 @@ package api.controllers.validators.resolvers
 import api.models.domain.DocumentId
 import api.models.errors.{DocumentIdFormatError, MtdError}
 import cats.data.Validated
+import cats.data.Validated.{Invalid, Valid}
 
-object ResolveDocumentId {
+import scala.util.matching.Regex
+
+object ResolveDocumentId extends ResolverSupport {
+
+  private val documentIdRegex: Regex = "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$".r
+
+  private val resolver: Resolver[String, DocumentId] = value =>
+    if (documentIdRegex.matches(value)) Valid(DocumentId(value)) else Invalid(List(DocumentIdFormatError))
 
   def apply(value: String): Validated[Seq[MtdError], DocumentId] =
-    ResolveUuid(value, DocumentIdFormatError).map(DocumentId.apply)
+    resolver(value)
 
   def apply(value: Option[String]): Validated[Seq[MtdError], Option[DocumentId]] =
-    ResolveUuid(value, DocumentIdFormatError).map(_.map(DocumentId.apply))
+    resolver.resolveOptionally(value)
 
 }

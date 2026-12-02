@@ -48,6 +48,10 @@ class ResolveDocumentIdSpec extends UnitSpec {
       "given an invalid document ID in an Option" in {
         ResolveDocumentId(Some("not-a-uuid")) shouldBe Invalid(List(DocumentIdFormatError))
       }
+
+      "given an uppercase document ID" in {
+        ResolveDocumentId(validDocumentId.toUpperCase) shouldBe Invalid(List(DocumentIdFormatError))
+      }
     }
   }
 
