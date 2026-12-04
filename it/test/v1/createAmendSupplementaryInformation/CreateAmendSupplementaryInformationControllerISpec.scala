@@ -18,7 +18,7 @@ package v1.createAmendSupplementaryInformation
 
 import api.models.domain.TaxYear
 import api.models.errors.*
-import api.services.{AuditStub, AuthStub, DownstreamStub, MtdIdLookupStub}
+import api.services.{AuthStub, DownstreamStub, MtdIdLookupStub}
 import api.support.IntegrationBaseSpec
 import com.github.tomakehurst.wiremock.stubbing.StubMapping
 import play.api.libs.json.{JsObject, JsValue, Json}
@@ -46,7 +46,6 @@ class CreateAmendSupplementaryInformationControllerISpec extends IntegrationBase
         override val taxYear: String = parsedTaxYear.asMtd
 
         override def setupStubs(): StubMapping = {
-          AuditStub.audit()
           MtdIdLookupStub.ninoFound(nino)
           AuthStub.authorised()
           DownstreamStub.onSuccess(
@@ -78,7 +77,6 @@ class CreateAmendSupplementaryInformationControllerISpec extends IntegrationBase
             override val taxYear: String = requestTaxYear
 
             override def setupStubs(): StubMapping = {
-              AuditStub.audit()
               MtdIdLookupStub.ninoFound(nino)
               AuthStub.authorised()
             }
@@ -106,7 +104,6 @@ class CreateAmendSupplementaryInformationControllerISpec extends IntegrationBase
       def serviceErrorTest(downstreamStatus: Int, downstreamCode: String, expectedStatus: Int, expectedBody: MtdError): Unit = {
         s"downstream returns a code $downstreamCode error and status $downstreamStatus" in new Test {
           override def setupStubs(): StubMapping = {
-            AuditStub.audit()
             MtdIdLookupStub.ninoFound(nino)
             AuthStub.authorised()
             DownstreamStub.onError(

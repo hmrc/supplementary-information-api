@@ -18,8 +18,7 @@ package v1.initiateSupplementaryDocumentUpload
 
 import api.config.AppConfig
 import api.controllers.*
-import api.routing.Version
-import api.services.{AuditService, EnrolmentsAuthService, MtdIdLookupService}
+import api.services.{EnrolmentsAuthService, MtdIdLookupService}
 import api.utils.IdGenerator
 import play.api.mvc.{Action, AnyContent, ControllerComponents}
 
@@ -32,7 +31,6 @@ class InitiateSupplementaryDocumentUploadController @Inject() (
     val lookupService: MtdIdLookupService,
     validatorFactory: InitiateSupplementaryDocumentUploadValidatorFactory,
     service: InitiateSupplementaryDocumentUploadService,
-    auditService: AuditService,
     cc: ControllerComponents,
     idGenerator: IdGenerator
 )(implicit ec: ExecutionContext, appConfig: AppConfig)
@@ -52,14 +50,6 @@ class InitiateSupplementaryDocumentUploadController @Inject() (
       .withValidator(validator)
       .withService(service.initiateSupplementaryDocumentUpload)
       .withPlainJsonResult(successStatus = CREATED)
-      .withAuditing(AuditHandler(
-        auditService = auditService,
-        auditType = "InitiateSupplementaryDocumentUpload",
-        transactionName = "initiate-supplementary-document-upload",
-        apiVersion = Version(request),
-        params = Map("nino" -> nino, "taxYear" -> taxYear),
-        requestBody = request.body.asJson
-      ))
 
     requestHandler.handleRequest()
   }

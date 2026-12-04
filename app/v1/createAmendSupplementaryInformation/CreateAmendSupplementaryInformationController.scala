@@ -18,8 +18,7 @@ package v1.createAmendSupplementaryInformation
 
 import api.config.AppConfig
 import api.controllers.*
-import api.routing.Version
-import api.services.{AuditService, EnrolmentsAuthService, MtdIdLookupService}
+import api.services.{EnrolmentsAuthService, MtdIdLookupService}
 import api.utils.IdGenerator
 import play.api.libs.json.JsValue
 import play.api.mvc.{Action, ControllerComponents}
@@ -33,7 +32,6 @@ class CreateAmendSupplementaryInformationController @Inject() (
     val lookupService: MtdIdLookupService,
     service: CreateAmendSupplementaryInformationService,
     validatorFactory: CreateAmendSupplementaryInformationValidatorFactory,
-    auditService: AuditService,
     cc: ControllerComponents,
     idGenerator: IdGenerator
 )(implicit ec: ExecutionContext, appConfig: AppConfig)
@@ -54,14 +52,6 @@ class CreateAmendSupplementaryInformationController @Inject() (
         RequestHandler
           .withValidator(validator)
           .withService(service.createAmendSupplementaryInformation)
-          .withAuditing(AuditHandler(
-            auditService = auditService,
-            auditType = "CreateAmendSupplementaryInformation",
-            transactionName = "create-amend-supplementary-information",
-            apiVersion = Version(request),
-            params = Map("nino" -> nino, "taxYear" -> taxYear),
-            requestBody = Some(request.body)
-          ))
 
       requestHandler.handleRequest()
     }

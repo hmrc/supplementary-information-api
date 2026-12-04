@@ -17,13 +17,10 @@
 package v1.deleteSupplementaryInformation
 
 import api.controllers.ControllerTestRunner
-import api.models.audit.*
-import api.models.auth.UserType
 import api.models.domain.TaxYear
 import api.models.errors.*
 import api.models.outcomes.ResponseWrapper
 import play.api.Configuration
-import play.api.libs.json.JsValue
 import play.api.mvc.Result
 import v1.deleteSupplementaryInformation.model.request.DeleteSupplementaryInformationRequestData
 
@@ -49,14 +46,14 @@ class DeleteSupplementaryInformationControllerSpec
           .delete(requestData)
           .returns(Future.successful(Right(ResponseWrapper(correlationId, ()))))
 
-        runOkTestWithAudit(expectedStatus = NO_CONTENT, maybeExpectedResponseBody = None)
+        runOkTest(expectedStatus = NO_CONTENT)
       }
     }
 
     "return the error as per spec" when {
       "the parser validation fails" in new Test {
         willUseValidator(returning(NinoFormatError))
-        runErrorTestWithAudit(NinoFormatError)
+        runErrorTest(NinoFormatError)
       }
 
       "the service returns an error" in new Test {
@@ -66,39 +63,23 @@ class DeleteSupplementaryInformationControllerSpec
           .delete(requestData)
           .returns(Future.successful(Left(ErrorWrapper(correlationId, RuleOutsideAmendmentWindowError, None))))
 
-        runErrorTestWithAudit(RuleOutsideAmendmentWindowError)
+        runErrorTest(RuleOutsideAmendmentWindowError)
       }
     }
   }
 
-  private trait Test extends ControllerTest with AuditEventChecking[GenericAuditDetail] {
+  private trait Test extends ControllerTest {
 
     val controller: DeleteSupplementaryInformationController = new DeleteSupplementaryInformationController(
       authService = mockEnrolmentsAuthService,
       lookupService = mockMtdIdLookupService,
       service = mockDeleteSupplementaryInformationService,
       validatorFactory = mockDeleteSupplementaryInformationValidatorFactory,
-      auditService = mockAuditService,
       cc = cc,
       idGenerator = mockIdGenerator
     )
 
     protected def callController(): Future[Result] = controller.delete(validNino, taxYear)(fakeRequest)
-
-    protected def event(auditResponse: AuditResponse, maybeRequestBody: Option[JsValue]): AuditEvent[GenericAuditDetail] =
-      AuditEvent(
-        auditType = "DeleteSupplementaryInformation",
-        transactionName = "delete-supplementary-information",
-        detail = GenericAuditDetail(
-          userType = UserType.Individual,
-          agentReferenceNumber = None,
-          versionNumber = apiVersion.name,
-          params = Map("nino" -> validNino, "taxYear" -> taxYear),
-          requestBody = maybeRequestBody,
-          `X-CorrelationId` = correlationId,
-          auditResponse = auditResponse
-        )
-      )
 
     MockedAppConfig.featureSwitchConfig.anyNumberOfTimes() returns Configuration(
       "supporting-agents-access-control.enabled" -> true

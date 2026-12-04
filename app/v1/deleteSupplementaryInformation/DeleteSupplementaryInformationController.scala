@@ -18,8 +18,7 @@ package v1.deleteSupplementaryInformation
 
 import api.config.AppConfig
 import api.controllers.*
-import api.routing.Version
-import api.services.{AuditService, EnrolmentsAuthService, MtdIdLookupService}
+import api.services.{EnrolmentsAuthService, MtdIdLookupService}
 import api.utils.IdGenerator
 import play.api.mvc.{Action, AnyContent, ControllerComponents}
 
@@ -32,7 +31,6 @@ class DeleteSupplementaryInformationController @Inject() (
     val lookupService: MtdIdLookupService,
     service: DeleteSupplementaryInformationService,
     validatorFactory: DeleteSupplementaryInformationValidatorFactory,
-    auditService: AuditService,
     cc: ControllerComponents,
     idGenerator: IdGenerator
 )(implicit ec: ExecutionContext, appConfig: AppConfig)
@@ -56,13 +54,6 @@ class DeleteSupplementaryInformationController @Inject() (
         RequestHandler
           .withValidator(validator)
           .withService(service.deleteSupplementaryInformation)
-          .withAuditing(AuditHandler(
-            auditService,
-            auditType = "DeleteSupplementaryInformation",
-            transactionName = "delete-supplementary-information",
-            apiVersion = Version(request),
-            params = Map("nino" -> nino, "taxYear" -> taxYear)
-          ))
 
       requestHandler.handleRequest()
     }
