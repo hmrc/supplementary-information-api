@@ -39,7 +39,6 @@ class DeleteSupplementaryInformationControllerISpec extends IntegrationBaseSpec 
     def setupStubs(): Unit = {}
 
     def request(): WSRequest = {
-      AuditStub.audit()
       AuthStub.authorised()
       MtdIdLookupStub.ninoFound(nino)
       setupStubs()

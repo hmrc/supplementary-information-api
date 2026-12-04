@@ -17,13 +17,11 @@
 package v1.initiateSupplementaryDocumentUpload
 
 import api.controllers.ControllerTestRunner
-import api.models.audit.{AuditEvent, AuditResponse, GenericAuditDetail}
 import api.models.auth.UserType
 import api.models.domain.{Nino, TaxYear}
 import api.models.errors.{ErrorWrapper, InternalError, RedirectUrlFormatError}
 import api.models.outcomes.ResponseWrapper
 import play.api.Configuration
-import play.api.libs.json.JsValue
 import play.api.mvc.{AnyContentAsJson, Result}
 import v1.initiateSupplementaryDocumentUpload.InitiateSupplementaryDocumentUploadFixtures.*
 import v1.initiateSupplementaryDocumentUpload.model.request.InitiateSupplementaryDocumentUploadRequestData
@@ -49,10 +47,9 @@ class InitiateSupplementaryDocumentUploadControllerSpec
           .initiateSupplementaryDocumentUpload(requestData)
           .returns(Future.successful(Right(ResponseWrapper(correlationId, mtdResponseModel))))
 
-        runOkTestWithAudit(
+        runOkTest(
           expectedStatus = CREATED,
-          maybeExpectedResponseBody = Some(mtdResponseJson),
-          maybeAuditRequestBody = Some(mtdRequestBodyJson)
+          maybeExpectedResponseBody = Some(mtdResponseJson)
         )
       }
     }
@@ -60,7 +57,7 @@ class InitiateSupplementaryDocumentUploadControllerSpec
     "return the error as per spec" when {
       "the validator returns an error" in new Test {
         willUseValidator(returning(RedirectUrlFormatError))
-        runErrorTestWithAudit(RedirectUrlFormatError, Some(mtdRequestBodyJson))
+        runErrorTest(RedirectUrlFormatError)
       }
 
       "the service returns an error" in new Test {
@@ -69,12 +66,12 @@ class InitiateSupplementaryDocumentUploadControllerSpec
           .initiateSupplementaryDocumentUpload(requestData)
           .returns(Future.successful(Left(ErrorWrapper(correlationId, InternalError))))
 
-        runErrorTestWithAudit(InternalError, Some(mtdRequestBodyJson))
+        runErrorTest(InternalError)
       }
     }
   }
 
-  private trait Test extends AuditEventChecking[GenericAuditDetail] {
+  private trait Test extends ControllerTest {
 
     protected val controller: InitiateSupplementaryDocumentUploadController =
       new InitiateSupplementaryDocumentUploadController(
@@ -82,25 +79,9 @@ class InitiateSupplementaryDocumentUploadControllerSpec
         lookupService = mockMtdIdLookupService,
         validatorFactory = mockInitiateSupplementaryDocumentUploadValidatorFactory,
         service = mockInitiateSupplementaryDocumentUploadService,
-        auditService = mockAuditService,
         cc = cc,
         idGenerator = mockIdGenerator
       )(ExecutionContext.global, mockAppConfig)
-
-    protected def event(auditResponse: AuditResponse, maybeRequestBody: Option[JsValue]): AuditEvent[GenericAuditDetail] =
-      AuditEvent(
-        auditType = "InitiateSupplementaryDocumentUpload",
-        transactionName = "initiate-supplementary-document-upload",
-        detail = GenericAuditDetail(
-          userType = UserType.Individual,
-          agentReferenceNumber = None,
-          versionNumber = apiVersion.name,
-          params = Map("nino" -> validNino, "taxYear" -> taxYear),
-          requestBody = maybeRequestBody,
-          `X-CorrelationId` = correlationId,
-          auditResponse = auditResponse
-        )
-      )
 
     MockedAppConfig.featureSwitchConfig.anyNumberOfTimes().returns(Configuration("supporting-agents-access-control.enabled" -> true))
     MockedAppConfig.endpointAllowsSupportingAgents(controller.endpointName).anyNumberOfTimes().returns(false)

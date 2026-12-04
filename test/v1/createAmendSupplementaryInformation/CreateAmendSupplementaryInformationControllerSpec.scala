@@ -17,16 +17,13 @@
 package v1.createAmendSupplementaryInformation
 
 import api.controllers.{ControllerBaseSpec, ControllerTestRunner}
-import api.models.audit.{AuditEvent, AuditResponse, GenericAuditDetail}
 import api.models.domain.{Nino, TaxYear}
 import api.models.errors.{ErrorWrapper, NinoFormatError, RuleOutsideAmendmentWindowError}
 import api.models.outcomes.ResponseWrapper
 import play.api.Configuration
-import play.api.libs.json.JsValue
 import play.api.mvc.Result
 import play.test.Helpers.PUT
-import CreateAmendSupplementaryInformationFixtures.*
-import api.models.auth.UserType
+import v1.createAmendSupplementaryInformation.CreateAmendSupplementaryInformationFixtures.*
 import v1.createAmendSupplementaryInformation.model.request.CreateAmendSupplementaryInformationRequestData
 
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -46,14 +43,14 @@ class CreateAmendSupplementaryInformationControllerSpec
         MockCreateAmendSupplementaryInformationService
           .createAmend(requestData)
           .returns(Future.successful(Right(ResponseWrapper(correlationId, ()))))
-        runOkTestWithAudit(expectedStatus = NO_CONTENT, maybeAuditRequestBody = Some(mtdRequestBodyJson))
+        runOkTest(expectedStatus = NO_CONTENT)
       }
     }
 
     "return validation error as per spec" when {
       "the parser validation fails" in new Test {
         willUseValidator(returning(NinoFormatError))
-        runErrorTestWithAudit(NinoFormatError, Some(mtdRequestBodyJson))
+        runErrorTest(NinoFormatError)
       }
 
       "the service returns an error" in new Test {
@@ -62,27 +59,12 @@ class CreateAmendSupplementaryInformationControllerSpec
           .createAmend(requestData)
           .returns(Future.successful(Left(ErrorWrapper(correlationId, RuleOutsideAmendmentWindowError))))
 
-        runErrorTestWithAudit(RuleOutsideAmendmentWindowError, Some(mtdRequestBodyJson))
+        runErrorTest(RuleOutsideAmendmentWindowError)
       }
     }
   }
 
-  private trait Test extends ControllerTest with AuditEventChecking[GenericAuditDetail] {
-
-    def event(auditResponse: AuditResponse, requestBody: Option[JsValue]): AuditEvent[GenericAuditDetail] =
-      AuditEvent(
-        auditType = "CreateAmendSupplementaryInformation",
-        transactionName = "create-amend-supplementary-information",
-        detail = GenericAuditDetail(
-          userType = UserType.Individual,
-          versionNumber = apiVersion.name,
-          agentReferenceNumber = None,
-          params = Map("nino" -> validNino, "taxYear" -> taxYear),
-          `X-CorrelationId` = correlationId,
-          requestBody = Some(mtdRequestBodyJson),
-          auditResponse = auditResponse
-        )
-      )
+  private trait Test extends ControllerTest {
 
     protected val controller: CreateAmendSupplementaryInformationController =
       new CreateAmendSupplementaryInformationController(
@@ -90,7 +72,6 @@ class CreateAmendSupplementaryInformationControllerSpec
         lookupService = mockMtdIdLookupService,
         service = mockCreateAmendSupplementaryInformationService,
         validatorFactory = mockCreateAmendSupplementaryInformationValidatorFactory,
-        auditService = mockAuditService,
         cc = cc,
         idGenerator = mockIdGenerator
       )
