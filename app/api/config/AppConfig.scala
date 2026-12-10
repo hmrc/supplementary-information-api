@@ -26,10 +26,11 @@ import play.api.{ConfigLoader, Configuration}
 import uk.gov.hmrc.auth.core.ConfidenceLevel
 import uk.gov.hmrc.play.bootstrap.config.ServicesConfig
 
-import java.time.LocalDateTime
+import java.time.{Duration, LocalDateTime}
 import java.time.format.{DateTimeFormatter, DateTimeFormatterBuilder}
 import java.time.temporal.ChronoField
 import javax.inject.{Inject, Singleton}
+import scala.concurrent.duration.FiniteDuration
 
 /** Do not extend/sub-class this class, instead make your own api-specific config file and pass in separately. */
 @Singleton
@@ -50,6 +51,16 @@ class AppConfig @Inject() (val config: ServicesConfig, protected[config] val con
   def upscanInitiateBaseUrl: String = config.baseUrl("upscan-initiate")
   def upscanCallbackUrl: String     = appUrl + UpscanCallbackController.handleCallback().url
   def upscanMaxFileSize: Int        = config.getInt("upscanMaxFileSize")
+
+  private def upscanCallbackSchedulerConfig = configuration.get[Configuration]("upscan-callback.scheduler")
+  def schedulerInitialDelay: FiniteDuration = upscanCallbackSchedulerConfig.get[FiniteDuration]("initial-delay")
+
+  def schedulerDelay: FiniteDuration = upscanCallbackSchedulerConfig.get[FiniteDuration]("delay")
+
+  private def upscanCallbackWorkItemConfig     = configuration.get[Configuration]("upscan-callback.work-item")
+  def workItemInProgressRetryAfter: Duration   = upscanCallbackWorkItemConfig.get[Duration]("in-progress-retry-after")
+  def workItemFailedRetryAfter: Duration       = upscanCallbackWorkItemConfig.get[Duration]("failed-retry-after")
+  def workItemPermanentlyFailedAfter: Duration = upscanCallbackWorkItemConfig.get[Duration]("permanently-failed-after")
 
   // API Config
   def minimumTaxYear: Int = config.getInt("minimumTaxYear")
