@@ -1,0 +1,56 @@
+service: supplementary-information-api
+component: upscan-callback
+
+defaults:
+  severity: warning
+  evaluationWindow: 5m
+  threshold: 1
+  renotifyInterval: 15m
+
+alerts:
+  - key: upscan-callback-5xx-response
+    level: WARN
+    description: Upscan callback request resulted in a 5xx response.
+    query: >
+      app:"supplementary-information-api" AND level:"WARN" AND
+      (
+        message:"[ErrorHandler][onServerError]" OR
+        message:"[UpscanCallbackController][upscan-callback] - Error response received"
+      ) AND
+      (message:"upscan-callback" OR message:"/internal")
+
+  - key: upscan-callback-4xx-response
+    level: WARN
+    description: Upscan callback request resulted in a 4xx response.
+    query: >
+      app:"supplementary-information-api" AND level:"WARN" AND
+      message:"[ErrorHandler][onClientError]" AND
+      message:"status: 4" AND
+      (message:"upscan-callback" OR message:"/internal")
+
+  - key: upscan-callback-204-from-itsd-404
+    level: WARN
+    description: 204 sent to Upscan because ITSD returned 404 for metadata update.
+    query: >
+      app:"supplementary-information-api" AND level:"WARN" AND
+      message:"[StandardDownstreamHttpParser][read] - Error response received from downstream" AND
+      message:"status: 404" AND
+      message:"itsd/attachment-metadata"
+
+  - key: upscan-callback-work-item-failed
+    level: WARN
+    description: Work item marked as failed or permanently failed.
+    query: >
+      app:"supplementary-information-api" AND level:"WARN" AND
+      (
+        (message:"work item" AND message:"failed") OR
+        message:"mark as failed" OR
+        message:"mark as permanently failed"
+      )
+
+  - key: upscan-callback-scheduler-exception
+    level: WARN
+    description: Scheduler task threw an exception while processing callback retries.
+    query: >
+      app:"supplementary-information-api" AND level:"WARN" AND
+      message:"scheduler" AND message:"exception"
