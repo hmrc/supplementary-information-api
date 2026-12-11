@@ -18,21 +18,40 @@ package internal.upscanCallback
 
 import api.controllers.RequestContext
 import api.models.errors.*
+import api.models.outcomes.ResponseWrapper
 import api.services.{BaseService, ServiceOutcome}
-import cats.implicits.*
 import internal.upscanCallback.model.UpscanCallbackRequestData
 
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
+import scala.util.{Failure, Success}
 
 @Singleton
-class UpscanCallbackService @Inject() (connector: UpscanCallbackConnector) extends BaseService {
+class UpscanCallbackService @Inject() (connector: UpscanCallbackConnector, repository: UpscanCallbackWorkItemRepository) extends BaseService {
+
+  private val notFoundErrorCode = "5010"
 
   def handleCallback(request: UpscanCallbackRequestData)(implicit ctx: RequestContext, ec: ExecutionContext): Future[ServiceOutcome[Unit]] = {
-    connector.handleCallback(request).map(_.leftMap(mapDownstreamErrors(downstreamErrorMap)))
+    connector
+      .handleCallback(request)
+      .transformWith({
+        case Success(Right(outcome)) => Future.successful(Right(outcome))
+        case Success(Left(ResponseWrapper(correlationId, DownstreamErrors(error :: Nil)))) if error.code == notFoundErrorCode =>
+          Future.successful(Right(ResponseWrapper(correlationId, ())))
+        case Success(Left(error)) => addRequestToWorkItem(error.correlationId, request, error.responseData.toString)
+        case Failure(exception)   => addRequestToWorkItem(ctx.correlationId, request, exception.getMessage)
+      })
   }
 
-  private def downstreamErrorMap: Map[String, MtdError] =
-    Map("1000" -> InternalError, "1289" -> InternalError, "5010" -> InternalError)
+  private def addRequestToWorkItem(correlationId: String, request: UpscanCallbackRequestData, errorDetails: String)(implicit
+      ec: ExecutionContext): Future[ServiceOutcome[Unit]] = {
+
+    logger.warn(
+      s"[UpscanCallbackService] A notification with reference '${request.body.reference}' has failed to be sent to ITSD due to $errorDetails. Adding notification to Work Item Repository.")
+
+    repository
+      .pushNew(request.body)
+      .map(_ => Right(ResponseWrapper(correlationId, ())))
+  }
 
 }
