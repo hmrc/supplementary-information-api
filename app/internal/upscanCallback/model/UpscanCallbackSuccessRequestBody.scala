@@ -16,7 +16,7 @@
 
 package internal.upscanCallback.model
 
-import play.api.libs.json.{Json, Reads}
+import play.api.libs.json.{Json, OWrites, Reads}
 
 case class UpscanCallbackSuccessRequestBody(
     reference: String,
@@ -28,5 +28,7 @@ case class UpscanCallbackSuccessRequestBody(
 object UpscanCallbackSuccessRequestBody {
 
   implicit val reads: Reads[UpscanCallbackSuccessRequestBody] = Json.reads[UpscanCallbackSuccessRequestBody]
+
+  implicit val writes: OWrites[UpscanCallbackSuccessRequestBody] = Json.writes[UpscanCallbackSuccessRequestBody]
 
 }

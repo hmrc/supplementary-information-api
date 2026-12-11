@@ -16,57 +16,93 @@
 
 package internal.upscanCallback
 
+import api.controllers.RequestContext
 import api.models.errors.*
 import api.models.outcomes.ResponseWrapper
 import api.services.ServiceSpec
 import internal.upscanCallback.UpscanCallbackFixtures.successRequestBody
-import internal.upscanCallback.model.UpscanCallbackRequestData
+import internal.upscanCallback.model.{UpscanCallbackNotification, UpscanCallbackRequestData}
+import uk.gov.hmrc.http.HeaderCarrier
 
-import scala.concurrent.Future
+import scala.concurrent.{ExecutionContext, Future}
 
 class UpscanCallbackServiceSpec extends ServiceSpec {
 
-  val requestData: UpscanCallbackRequestData = UpscanCallbackRequestData(
-    body = successRequestBody
-  )
+  private val requestData: UpscanCallbackRequestData = UpscanCallbackRequestData(body = successRequestBody)
 
-  "UpscanCallbackService" should {
+  private val notification: UpscanCallbackNotification = UpscanCallbackNotification(successRequestBody, govTestScenario = None)
 
-    "return a success response" in new Test {
-      val outcome: Right[Nothing, ResponseWrapper[Unit]] = Right(ResponseWrapper(correlationId, ()))
-      MockUpscanCallbackConnector.handleCallback(requestData).returns(Future.successful(outcome))
+  private val successOutcome = Right(ResponseWrapper(correlationId, ()))
 
-      await(service.handleCallback(requestData)) shouldBe outcome
+  private def downstreamError(code: String) =
+    Future.successful(Left(ResponseWrapper(correlationId, DownstreamErrors.single(DownstreamErrorCode(code)))))
+
+  "UpscanCallbackService" when {
+
+    "ITSD returns a success response" should {
+      "return a success response and not create a work item" in new Test {
+        MockUpscanCallbackConnector.handleCallback(requestData).returns(Future.successful(successOutcome))
+
+        await(service.handleCallback(requestData)).shouldBe(successOutcome)
+      }
     }
 
-    "map errors according to spec" when {
+    "ITSD returns a 5010 (record not found) error" should {
+      "return a success response and not create a work item" in new Test {
+        MockUpscanCallbackConnector.handleCallback(requestData).returns(downstreamError("5010"))
 
-      def serviceError(downStreamErrorCode: String, error: MtdError): Unit =
-        s"a $downStreamErrorCode error is returned from the service" in new Test {
+        await(service.handleCallback(requestData)).shouldBe(successOutcome)
+      }
+    }
 
-          MockUpscanCallbackConnector
-            .handleCallback(requestData)
-            .returns(
-              Future.successful(
-                Left(ResponseWrapper(correlationId, DownstreamErrors.single(DownstreamErrorCode(downStreamErrorCode))))
-              )
-            )
+    "ITSD returns any other error" should {
+      List("1000", "1289", "SERVER_ERROR", "SERVICE_UNAVAILABLE").foreach { code =>
+        s"create a work item and return a success response for a $code error" in new Test {
+          MockUpscanCallbackConnector.handleCallback(requestData).returns(downstreamError(code))
+          MockUpscanCallbackWorkItemRepository.save(notification).returns(Future.unit)
 
-          await(service.handleCallback(requestData)) shouldBe Left(ErrorWrapper(correlationId, error))
+          await(service.handleCallback(requestData)).shouldBe(successOutcome)
         }
+      }
+    }
 
-      val errorMap = List(
-        "1000" -> InternalError,
-        "1289" -> InternalError,
-        "5010" -> InternalError
-      )
+    "the connector call fails with an exception" should {
+      "create a work item and return a success response" in new Test {
+        MockUpscanCallbackConnector.handleCallback(requestData).returns(Future.failed(new RuntimeException("Gateway Timeout")))
+        MockUpscanCallbackWorkItemRepository.save(notification).returns(Future.unit)
 
-      errorMap.foreach(args => serviceError.tupled(args))
+        await(service.handleCallback(requestData)).shouldBe(successOutcome)
+      }
+    }
+
+    "saving the work item fails" should {
+      "return an InternalError" in new Test {
+        MockUpscanCallbackConnector.handleCallback(requestData).returns(Future.failed(new RuntimeException("Gateway Timeout")))
+        MockUpscanCallbackWorkItemRepository.save(notification).returns(Future.failed(new RuntimeException("Mongo down")))
+
+        await(service.handleCallback(requestData)).shouldBe(Left(ErrorWrapper(correlationId, InternalError)))
+      }
+    }
+
+    "a Gov-Test-Scenario header is supplied" should {
+      "save the header with the work item" in new Test {
+        private val scenario = "SOME_SCENARIO"
+
+        private val headerCtx: RequestContext =
+          implicitly[RequestContext].copy(hc = HeaderCarrier(otherHeaders = Seq("Gov-Test-Scenario" -> scenario)))
+
+        private val notificationWithHeader = notification.copy(govTestScenario = Some(scenario))
+
+        MockUpscanCallbackConnector.handleCallback(requestData).returns(Future.failed(new RuntimeException("Gateway Timeout")))
+        MockUpscanCallbackWorkItemRepository.save(notificationWithHeader).returns(Future.unit)
+
+        await(service.handleCallback(requestData)(headerCtx, implicitly[ExecutionContext])).shouldBe(successOutcome)
+      }
     }
   }
 
-  trait Test extends MockUpscanCallbackConnector {
-    val service = new UpscanCallbackService(mockUpscanCallbackConnector)
+  trait Test extends MockUpscanCallbackConnector with MockUpscanCallbackWorkItemRepository {
+    val service = new UpscanCallbackService(mockUpscanCallbackConnector, mockUpscanCallbackWorkItemRepository)
   }
 
 }

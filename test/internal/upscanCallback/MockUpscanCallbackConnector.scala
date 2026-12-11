@@ -38,6 +38,15 @@ class MockUpscanCallbackConnector extends TestSuite with MockFactory {
         .expects(upscanCallbackRequestData, *, *, *, *)
     }
 
+    def handleCallbackWithGovTestScenario(upscanCallbackRequestData: UpscanCallbackRequestData,
+                                          govTestScenario: String): CallHandler[Future[DownstreamOutcome[Unit]]] = {
+      (mockUpscanCallbackConnector
+        .handleCallback(_: UpscanCallbackRequestData)(_: HeaderCarrier, _: ExecutionContext, _: String, _: Clock))
+        .expects(where { (request: UpscanCallbackRequestData, hc: HeaderCarrier, _: ExecutionContext, _: String, _: Clock) =>
+          request == upscanCallbackRequestData && hc.otherHeaders.contains("Gov-Test-Scenario" -> govTestScenario)
+        })
+    }
+
   }
 
 }

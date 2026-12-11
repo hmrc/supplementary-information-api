@@ -16,12 +16,14 @@
 
 package internal.upscanCallback
 
-import api.models.errors.{InternalError, MtdError, RuleIncorrectOrEmptyBodyError}
+import api.models.errors.RuleIncorrectOrEmptyBodyError
 import api.services.DownstreamStub
 import api.support.IntegrationBaseSpec
 import com.github.tomakehurst.wiremock.stubbing.StubMapping
 import internal.upscanCallback.UpscanCallbackFixtures.successJson
-import play.api.libs.json.{JsObject, JsValue, Json}
+import org.mongodb.scala.model.Filters
+import org.mongodb.scala.{ObservableFuture, SingleObservableFuture}
+import play.api.libs.json.{JsObject, Json}
 import play.api.libs.ws.DefaultBodyReadables.readableAsString
 import play.api.libs.ws.JsonBodyWritables.writeableOf_JsValue
 import play.api.libs.ws.{WSRequest, WSResponse}
@@ -30,70 +32,100 @@ import play.api.test.Helpers.*
 class UpscanCallbackControllerISpec extends IntegrationBaseSpec {
 
   "Calling the upscanCallback" should {
-    "return a 204 status code" when {
-      "any valid request is made" in new Test {
+    "return a 204 status code and not create a work item" when {
+      "ITSD returns a success response" in new Test {
 
-        override def setupStubs(): StubMapping = {
-          DownstreamStub.onSuccess(
-            method = DownstreamStub.PATCH,
-            uri = downstreamUri,
-            status = NO_CONTENT,
-            body = JsObject.empty
-          )
-        }
+        override def setupStubs(): StubMapping =
+          DownstreamStub.onSuccess(method = DownstreamStub.PATCH, uri = downstreamUri, status = NO_CONTENT, body = JsObject.empty)
 
         val response: WSResponse = await(request().post(successJson))
         response.status shouldBe NO_CONTENT
         response.body shouldBe ""
         response.header("Content-Type") shouldBe None
         response.header("X-CorrelationId").nonEmpty shouldBe true
+
+        workItemCount shouldBe 0
+      }
+
+      "ITSD returns a 5010 (record not found) error" in new Test {
+
+        override def setupStubs(): StubMapping =
+          DownstreamStub.onError(method = DownstreamStub.PATCH, uri = downstreamUri, errorStatus = NOT_FOUND, errorBody = errorBody("5010"))
+
+        val response: WSResponse = await(request().post(successJson))
+        response.status shouldBe NO_CONTENT
+        response.body shouldBe ""
+
+        workItemCount shouldBe 0
       }
     }
 
-    "return error according to spec" when {
-      "validation error" when {
-        "validation fails with RuleIncorrectOrEmptyBodyError error" in new Test {
+    "return a 204 status code and create a work item" when {
+      def retryableErrorTest(downstreamStatus: Int, downstreamCode: String): Unit =
+        s"ITSD returns a $downstreamCode error and status $downstreamStatus" in new Test {
 
-          val response: WSResponse = await(request().post(JsObject.empty))
-          response.status shouldBe BAD_REQUEST
-          response.json shouldBe Json.toJson(RuleIncorrectOrEmptyBodyError)
-          response.header("Content-Type") shouldBe Some("application/json")
-        }
-      }
-    }
-
-    "downstream service error" when {
-      def serviceErrorTest(downstreamStatus: Int, downstreamCode: String, expectedStatus: Int, expectedBody: MtdError): Unit = {
-        s"downstream returns a code $downstreamCode error and status $downstreamStatus" in new Test {
-          override def setupStubs(): StubMapping = {
+          override def setupStubs(): StubMapping =
             DownstreamStub.onError(
               method = DownstreamStub.PATCH,
               uri = downstreamUri,
               errorStatus = downstreamStatus,
-              errorBody = errorBody(downstreamCode)
-            )
-          }
+              errorBody = errorBody(downstreamCode))
 
           val response: WSResponse = await(request().post(successJson))
-          response.json shouldBe Json.toJson(expectedBody)
-          response.status shouldBe expectedStatus
+          response.status shouldBe NO_CONTENT
+          response.body shouldBe ""
           response.header("X-CorrelationId").nonEmpty shouldBe true
-          response.header("Content-Type") shouldBe Some("application/json")
+
+          workItemCount shouldBe 1
         }
+
+      List(
+        (BAD_REQUEST, "1000"),
+        (BAD_REQUEST, "1289"),
+        (INTERNAL_SERVER_ERROR, "SERVER_ERROR"),
+        (SERVICE_UNAVAILABLE, "SERVICE_UNAVAILABLE")
+      ).foreach(retryableErrorTest.tupled)
+
+      "ITSD returns an error and a Gov-Test-Scenario header is supplied" in new Test {
+
+        override def setupStubs(): StubMapping =
+          DownstreamStub.onError(
+            method = DownstreamStub.PATCH,
+            uri = downstreamUri,
+            errorStatus = INTERNAL_SERVER_ERROR,
+            errorBody = errorBody("SERVER_ERROR"))
+
+        val response: WSResponse = await(request().withHttpHeaders("Gov-Test-Scenario" -> "SOME_SCENARIO").post(successJson))
+        response.status shouldBe NO_CONTENT
+
+        val workItems = await(repository.collection.find().toFuture())
+        workItems.size shouldBe 1
+        workItems.head.item.govTestScenario shouldBe Some("SOME_SCENARIO")
       }
+    }
 
-      val errors = List(
-        (BAD_REQUEST, "1000", INTERNAL_SERVER_ERROR, InternalError),
-        (BAD_REQUEST, "1289", INTERNAL_SERVER_ERROR, InternalError),
-        (NOT_FOUND, "5010", INTERNAL_SERVER_ERROR, InternalError)
-      )
+    "return error according to spec" when {
+      "validation fails with RuleIncorrectOrEmptyBodyError error" in new Test {
 
-      errors.foreach(serviceErrorTest.tupled)
+        val response: WSResponse = await(request().post(JsObject.empty))
+        response.status shouldBe BAD_REQUEST
+        response.json shouldBe Json.toJson(RuleIncorrectOrEmptyBodyError)
+        response.header("Content-Type") shouldBe Some("application/json")
+
+        workItemCount shouldBe 0
+      }
     }
   }
 
   private trait Test {
     private val reference: String = "11370e18-6e24-453e-b45a-76d3e32ea33d"
+
+    lazy val repository: MongoUpscanCallbackWorkItemRepository = app.injector.instanceOf[MongoUpscanCallbackWorkItemRepository]
+
+    // Start every test with an empty work item collection
+    await(repository.collection.deleteMany(Filters.empty()).toFuture())
+
+    def workItemCount: Long = await(repository.collection.countDocuments().toFuture())
 
     def setupStubs(): StubMapping = StubMapping.NOT_CONFIGURED
 
