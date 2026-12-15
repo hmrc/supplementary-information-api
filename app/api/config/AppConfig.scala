@@ -60,6 +60,7 @@ class AppConfig @Inject() (val config: ServicesConfig, protected[config] val con
   def workItemInProgressRetryAfter: Duration   = upscanCallbackWorkItemConfig.get[Duration]("in-progress-retry-after")
   def workItemFailedRetryAfter: Duration       = upscanCallbackWorkItemConfig.get[Duration]("failed-retry-after")
   def workItemPermanentlyFailedAfter: Duration = upscanCallbackWorkItemConfig.get[Duration]("permanently-failed-after")
+  def workItemProcessAfter: Duration           = upscanCallbackWorkItemConfig.get[Duration]("process-after")
 
   // API Config
   def minimumTaxYear: Int = config.getInt("minimumTaxYear")
