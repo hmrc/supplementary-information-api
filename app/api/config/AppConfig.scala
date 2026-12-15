@@ -60,6 +60,7 @@ class AppConfig @Inject() (val config: ServicesConfig, protected[config] val con
   private def upscanCallbackWorkItemConfig     = configuration.get[Configuration]("upscan-callback.work-item")
   def workItemInProgressRetryAfter: Duration   = upscanCallbackWorkItemConfig.get[Duration]("in-progress-retry-after")
   def workItemFailedRetryAfter: Duration       = upscanCallbackWorkItemConfig.get[Duration]("failed-retry-after")
+  def workItemProcessAfter: Duration           = upscanCallbackWorkItemConfig.get[Duration]("process-after")
   def workItemPermanentlyFailedAfter: Duration = upscanCallbackWorkItemConfig.get[Duration]("permanently-failed-after")
 
   // API Config

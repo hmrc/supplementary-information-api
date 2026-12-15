@@ -47,14 +47,19 @@ class UpscanCallbackScheduler @Inject() (actorSystem: ActorSystem,
   private[upscanCallback] def processNextWorkItem(): Future[Unit] = {
     val now: Instant = Instant.now()
 
-    repository.pullOutstanding(failedBefore = now.minus(appConfig.workItemFailedRetryAfter), availableBefore = now).flatMap {
-      case None =>
-        logger.debug(s"[UpscanCallbackScheduler] No work items to process...")
-        Future.unit
-      case Some(workItem) =>
-        logger.warn(s"[UpscanCallbackScheduler] Found work item with reference ${workItem.item.body.reference}")
-        processOutstandingWorkItem(workItem, now).map(_ => ())
-    }
+    repository
+      .pullOutstanding(
+        failedBefore = now.minus(appConfig.workItemFailedRetryAfter),
+        availableBefore = now.minus(appConfig.workItemProcessAfter)
+      )
+      .flatMap {
+        case None =>
+          logger.debug(s"[UpscanCallbackScheduler] No work items to process...")
+          Future.unit
+        case Some(workItem) =>
+          logger.warn(s"[UpscanCallbackScheduler] Found work item with reference ${workItem.item.body.reference}")
+          processOutstandingWorkItem(workItem, now).map(_ => ())
+      }
   }
 
   private def processOutstandingWorkItem(workItem: WorkItem[UpscanCallbackNotification], now: Instant): Future[Boolean] = {
@@ -64,26 +69,27 @@ class UpscanCallbackScheduler @Inject() (actorSystem: ActorSystem,
     implicit val hc: HeaderCarrier     = HeaderCarrier(otherHeaders = workItem.item.govTestScenario.map(govTestScenarioHeader -> _).toSeq)
 
     if (workItem.receivedAt.isBefore(now.minus(appConfig.workItemPermanentlyFailedAfter)))
-      logger.warn(s"[UpscanCallbackScheduler] Work item with reference $reference has permanently failed.")
+      logger.warn(
+        s"[UpscanCallbackScheduler] A work item has permanently failed as it is older than the maximum retry period with reference $reference")
       repository.markAs(workItem.id, PermanentlyFailed)
     else
       connector
         .handleCallback(UpscanCallbackRequestData(workItem.item.body))
         .transformWith({
           case Success(Right(_)) =>
-            logger.info(s"[UpscanCallbackScheduler] A work item notification with reference $reference has been successfully processed.")
+            logger.info(s"[UpscanCallbackScheduler] A work item notification has been successfully processed with reference $reference")
             repository.completeAndDelete(workItem.id)
           case Success(Left(ResponseWrapper(_, DownstreamErrors(error :: Nil)))) if error.code == notFoundErrorCode =>
             logger.warn(
-              s"[UpscanCallbackScheduler] A work item notification with reference $reference has failed to be sent to ITSD as no Metadata Record was found")
+              s"[UpscanCallbackScheduler] A work item notification has failed to be sent to ITSD as no metadata record was found with reference $reference")
             repository.markAs(workItem.id, PermanentlyFailed)
           case Success(Left(error)) =>
             logger.warn(
-              s"[UpscanCallbackScheduler] A work item notification with reference $reference has failed to be sent to ITSD with error: ${error.responseData}")
+              s"[UpscanCallbackScheduler] A work item notification has failed to be sent to ITSD with reference $reference and error: ${error.responseData}")
             repository.markAs(workItem.id, Failed)
           case Failure(exception) =>
             logger.warn(
-              s"[UpscanCallbackScheduler] A work item notification with reference $reference has failed to be sent to ITSD with exception: $exception")
+              s"[UpscanCallbackScheduler] A work item notification has failed to be sent to ITSD with reference $reference and exception: $exception")
             repository.markAs(workItem.id, Failed)
         })
   }

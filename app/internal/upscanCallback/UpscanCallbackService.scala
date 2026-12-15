@@ -33,11 +33,14 @@ class UpscanCallbackService @Inject() (connector: UpscanCallbackConnector, repos
   private val govTestScenarioHeader = "Gov-Test-Scenario"
 
   def handleCallback(request: UpscanCallbackRequestData)(implicit ctx: RequestContext, ec: ExecutionContext): Future[ServiceOutcome[Unit]] = {
+    val reference = request.body.reference
+
     connector
       .handleCallback(request)
       .transformWith({
         case Success(Right(outcome)) => Future.successful(Right(outcome))
         case Success(Left(ResponseWrapper(correlationId, DownstreamErrors(error :: Nil)))) if error.code == notFoundErrorCode =>
+          logger.warn(s"[UpscanCallbackService] A metadata record was not found in ITSD with reference $reference")
           Future.successful(Right(ResponseWrapper(correlationId, ())))
         case Success(Left(error)) => addRequestToWorkItem(error.correlationId, request, error.responseData.toString)
         case Failure(exception)   => addRequestToWorkItem(ctx.correlationId, request, exception.getMessage)
@@ -48,16 +51,18 @@ class UpscanCallbackService @Inject() (connector: UpscanCallbackConnector, repos
       ctx: RequestContext,
       ec: ExecutionContext): Future[ServiceOutcome[Unit]] = {
 
+    val reference       = request.body.reference
     val govTestScenario = ctx.hc.otherHeaders.collectFirst { case (name, value) if name.equalsIgnoreCase(govTestScenarioHeader) => value }
 
     logger.warn(
-      s"[UpscanCallbackService] A notification with reference '${request.body.reference}' has failed to be sent to ITSD due to $errorDetails. Adding notification to Work Item Repository.")
+      s"[UpscanCallbackService] A notification has failed to be sent to ITSD and is being added to the Work Item Repository with reference $reference and error: $errorDetails")
 
     repository
       .save(UpscanCallbackNotification(request.body, govTestScenario))
       .map(_ => Right(ResponseWrapper(correlationId, ())))
       .recover { case e =>
-        logger.error(s"[UpscanCallbackService] Failed to save notification '${request.body.reference}' to Work Item Repository: ${e.getMessage}")
+        logger.error(
+          s"[UpscanCallbackService] A notification has failed to be saved to the Work Item Repository with reference $reference and error: ${e.getMessage}")
         Left(ErrorWrapper(correlationId, InternalError))
       }
   }

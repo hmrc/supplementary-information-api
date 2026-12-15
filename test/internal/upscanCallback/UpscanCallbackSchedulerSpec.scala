@@ -45,6 +45,7 @@ class UpscanCallbackSchedulerSpec extends UnitSpec with BeforeAndAfterAll {
     "upscan-callback.scheduler.initial-delay"            -> "1 hour",
     "upscan-callback.scheduler.delay"                    -> "1 hour",
     "upscan-callback.work-item.in-progress-retry-after"  -> "10 minutes",
+    "upscan-callback.work-item.process-after"            -> "30 seconds",
     "upscan-callback.work-item.failed-retry-after"       -> "30 seconds",
     "upscan-callback.work-item.permanently-failed-after" -> "6 hours"
   )
