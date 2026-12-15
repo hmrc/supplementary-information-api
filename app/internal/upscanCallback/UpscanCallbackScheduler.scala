@@ -70,7 +70,7 @@ class UpscanCallbackScheduler @Inject() (actorSystem: ActorSystem,
 
     if (workItem.receivedAt.isBefore(now.minus(appConfig.workItemPermanentlyFailedAfter)))
       logger.warn(
-        s"[UpscanCallbackScheduler] A work item has permanently failed as it is older than the maximum retry period with reference $reference")
+        s"[UpscanCallbackScheduler] A work item notification has permanently failed as it is older than the maximum retry period with reference $reference")
       repository.markAs(workItem.id, PermanentlyFailed)
     else
       connector
