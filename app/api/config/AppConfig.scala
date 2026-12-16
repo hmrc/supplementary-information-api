@@ -54,7 +54,7 @@ class AppConfig @Inject() (val config: ServicesConfig, protected[config] val con
 
   private def upscanCallbackSchedulerConfig = configuration.get[Configuration]("upscan-callback.scheduler")
   def schedulerInitialDelay: FiniteDuration = upscanCallbackSchedulerConfig.get[FiniteDuration]("initial-delay")
-  def schedulerDelay: FiniteDuration        = upscanCallbackSchedulerConfig.get[FiniteDuration]("initial-delay")
+  def schedulerDelay: FiniteDuration        = upscanCallbackSchedulerConfig.get[FiniteDuration]("delay")
 
   private def upscanCallbackWorkItemConfig     = configuration.get[Configuration]("upscan-callback.work-item")
   def workItemInProgressRetryAfter: Duration   = upscanCallbackWorkItemConfig.get[Duration]("in-progress-retry-after")
