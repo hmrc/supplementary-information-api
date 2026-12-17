@@ -18,21 +18,53 @@ package internal.upscanCallback
 
 import api.controllers.RequestContext
 import api.models.errors.*
+import api.models.outcomes.ResponseWrapper
 import api.services.{BaseService, ServiceOutcome}
-import cats.implicits.*
-import internal.upscanCallback.model.UpscanCallbackRequestData
+import internal.upscanCallback.model.{UpscanCallbackNotification, UpscanCallbackRequestData}
 
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
+import scala.util.{Failure, Success}
 
 @Singleton
-class UpscanCallbackService @Inject() (connector: UpscanCallbackConnector) extends BaseService {
+class UpscanCallbackService @Inject() (connector: UpscanCallbackConnector, repository: UpscanCallbackWorkItemRepository) extends BaseService {
+
+  private val notFoundErrorCode     = "5010"
+  private val govTestScenarioHeader = "Gov-Test-Scenario"
 
   def handleCallback(request: UpscanCallbackRequestData)(implicit ctx: RequestContext, ec: ExecutionContext): Future[ServiceOutcome[Unit]] = {
-    connector.handleCallback(request).map(_.leftMap(mapDownstreamErrors(downstreamErrorMap)))
+    val reference = request.body.reference
+
+    connector
+      .handleCallback(request)
+      .transformWith({
+        case Success(Right(outcome)) => Future.successful(Right(outcome))
+        case Success(Left(ResponseWrapper(correlationId, DownstreamErrors(errors)))) if errors.exists(_.code == notFoundErrorCode) =>
+          logger.warn(s"[UpscanCallbackService] A metadata record was not found in ITSD with reference $reference")
+          Future.successful(Right(ResponseWrapper(correlationId, ())))
+        case Success(Left(error)) => addRequestToWorkItem(error.correlationId, request, error.responseData.toString)
+        case Failure(exception)   => addRequestToWorkItem(ctx.correlationId, request, exception.getMessage)
+      })
   }
 
-  private def downstreamErrorMap: Map[String, MtdError] =
-    Map("1000" -> InternalError, "1289" -> InternalError, "5010" -> InternalError)
+  private def addRequestToWorkItem(correlationId: String, request: UpscanCallbackRequestData, errorDetails: String)(implicit
+      ctx: RequestContext,
+      ec: ExecutionContext): Future[ServiceOutcome[Unit]] = {
+
+    val reference       = request.body.reference
+    val govTestScenario = ctx.hc.otherHeaders.collectFirst { case (name, value) if name.equalsIgnoreCase(govTestScenarioHeader) => value }
+
+    logger.warn(
+      s"[UpscanCallbackService] A notification has failed to be sent to ITSD and is being added to the Work Item Repository with reference $reference and error: $errorDetails")
+
+    repository
+      .save(UpscanCallbackNotification(request.body, govTestScenario))
+      .map(_ => Right(ResponseWrapper(correlationId, ())))
+      .recover { case e =>
+        logger.error(
+          s"[UpscanCallbackService] A notification has failed to be saved to the Work Item Repository with reference $reference and error: ${e.getMessage}")
+        Left(ErrorWrapper(correlationId, InternalError))
+      }
+  }
 
 }
