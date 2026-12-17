@@ -79,7 +79,7 @@ class UpscanCallbackScheduler @Inject() (actorSystem: ActorSystem,
           case Success(Right(_)) =>
             logger.info(s"[UpscanCallbackScheduler] A work item notification has been successfully processed with reference $reference")
             repository.completeAndDelete(workItem.id)
-          case Success(Left(ResponseWrapper(_, DownstreamErrors(error :: Nil)))) if error.code == notFoundErrorCode =>
+          case Success(Left(ResponseWrapper(_, DownstreamErrors(errors)))) if errors.exists(_.code == notFoundErrorCode) =>
             logger.warn(
               s"[UpscanCallbackScheduler] A work item notification has failed to be sent to ITSD as no metadata record was found with reference $reference")
             repository.markAs(workItem.id, PermanentlyFailed)

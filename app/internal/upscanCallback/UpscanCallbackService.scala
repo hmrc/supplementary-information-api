@@ -39,7 +39,7 @@ class UpscanCallbackService @Inject() (connector: UpscanCallbackConnector, repos
       .handleCallback(request)
       .transformWith({
         case Success(Right(outcome)) => Future.successful(Right(outcome))
-        case Success(Left(ResponseWrapper(correlationId, DownstreamErrors(error :: Nil)))) if error.code == notFoundErrorCode =>
+        case Success(Left(ResponseWrapper(correlationId, DownstreamErrors(errors)))) if errors.exists(_.code == notFoundErrorCode) =>
           logger.warn(s"[UpscanCallbackService] A metadata record was not found in ITSD with reference $reference")
           Future.successful(Right(ResponseWrapper(correlationId, ())))
         case Success(Left(error)) => addRequestToWorkItem(error.correlationId, request, error.responseData.toString)

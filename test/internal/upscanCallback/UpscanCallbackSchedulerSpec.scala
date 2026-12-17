@@ -45,8 +45,8 @@ class UpscanCallbackSchedulerSpec extends UnitSpec with BeforeAndAfterAll {
     "upscan-callback.scheduler.initial-delay"            -> "1 hour",
     "upscan-callback.scheduler.delay"                    -> "1 hour",
     "upscan-callback.work-item.in-progress-retry-after"  -> "10 minutes",
-    "upscan-callback.work-item.process-after"            -> "30 seconds",
-    "upscan-callback.work-item.failed-retry-after"       -> "30 seconds",
+    "upscan-callback.work-item.process-after"            -> "300 seconds",
+    "upscan-callback.work-item.failed-retry-after"       -> "300 seconds",
     "upscan-callback.work-item.permanently-failed-after" -> "6 hours"
   )
 
@@ -98,14 +98,14 @@ class UpscanCallbackSchedulerSpec extends UnitSpec with BeforeAndAfterAll {
     }
 
     "ITSD returns any other error" should {
-      "mark the work item as failed so it is retried" in new Test {
-        private val workItem = workItemFor(notification)
-
-        MockUpscanCallbackWorkItemRepository.pullOutstanding().returns(Future.successful(Some(workItem)))
-        MockUpscanCallbackConnector.handleCallback(requestData).returns(downstreamError("SERVER_ERROR"))
-        MockUpscanCallbackWorkItemRepository.markAs(workItem.id, Failed).returns(Future.successful(true))
-
-        await(scheduler.processNextWorkItem())
+      List("1000", "1289", "SERVER_ERROR", "SERVICE_UNAVAILABLE").foreach { code =>
+        s"mark the work item as failed so it is retried for a $code error" in new Test {
+          private val workItem = workItemFor(notification)
+          MockUpscanCallbackWorkItemRepository.pullOutstanding().returns(Future.successful(Some(workItem)))
+          MockUpscanCallbackConnector.handleCallback(requestData).returns(downstreamError(code))
+          MockUpscanCallbackWorkItemRepository.markAs(workItem.id, Failed).returns(Future.successful(true))
+          await(scheduler.processNextWorkItem())
+        }
       }
     }
 

@@ -32,7 +32,7 @@ import play.api.test.Helpers.*
 class UpscanCallbackControllerISpec extends IntegrationBaseSpec {
 
   "Calling the upscanCallback" should {
-    "return a 204 status code and not create a work item" when {
+    "return a 204 status code and does not create a work item" when {
       "ITSD returns a success response" in new Test {
 
         override def setupStubs(): StubMapping =
@@ -60,7 +60,7 @@ class UpscanCallbackControllerISpec extends IntegrationBaseSpec {
       }
     }
 
-    "return a 204 status code and create a work item" when {
+    "return a 204 status code and creates a work item" when {
       def retryableErrorTest(downstreamStatus: Int, downstreamCode: String): Unit =
         s"ITSD returns a $downstreamCode error and status $downstreamStatus" in new Test {
 

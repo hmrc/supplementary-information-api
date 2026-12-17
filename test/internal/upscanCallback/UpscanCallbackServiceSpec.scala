@@ -55,6 +55,17 @@ class UpscanCallbackServiceSpec extends ServiceSpec {
       }
     }
 
+    "ITSD returns multiple errors including a 5010" should {
+      "return a success response and not create a work item" in new Test {
+        MockUpscanCallbackConnector
+          .handleCallback(requestData)
+          .returns(
+            Future.successful(Left(ResponseWrapper(correlationId, DownstreamErrors(List(DownstreamErrorCode("1000"), DownstreamErrorCode("5010")))))))
+
+        await(service.handleCallback(requestData)).shouldBe(successOutcome)
+      }
+    }
+
     "ITSD returns any other error" should {
       List("1000", "1289", "SERVER_ERROR", "SERVICE_UNAVAILABLE").foreach { code =>
         s"create a work item and return a success response for a $code error" in new Test {
