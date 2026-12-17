@@ -54,14 +54,13 @@ class AppConfig @Inject() (val config: ServicesConfig, protected[config] val con
 
   private def upscanCallbackSchedulerConfig = configuration.get[Configuration]("upscan-callback.scheduler")
   def schedulerInitialDelay: FiniteDuration = upscanCallbackSchedulerConfig.get[FiniteDuration]("initial-delay")
-
-  def schedulerDelay: FiniteDuration = upscanCallbackSchedulerConfig.get[FiniteDuration]("delay")
+  def schedulerDelay: FiniteDuration        = upscanCallbackSchedulerConfig.get[FiniteDuration]("delay")
 
   private def upscanCallbackWorkItemConfig     = configuration.get[Configuration]("upscan-callback.work-item")
   def workItemInProgressRetryAfter: Duration   = upscanCallbackWorkItemConfig.get[Duration]("in-progress-retry-after")
   def workItemFailedRetryAfter: Duration       = upscanCallbackWorkItemConfig.get[Duration]("failed-retry-after")
-  def workItemProcessAfter: Duration           = upscanCallbackWorkItemConfig.get[Duration]("process-after")
   def workItemPermanentlyFailedAfter: Duration = upscanCallbackWorkItemConfig.get[Duration]("permanently-failed-after")
+  def workItemProcessAfter: Duration           = upscanCallbackWorkItemConfig.get[Duration]("process-after")
 
   // API Config
   def minimumTaxYear: Int = config.getInt("minimumTaxYear")
