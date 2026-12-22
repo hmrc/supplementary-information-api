@@ -51,6 +51,7 @@ class RetrieveSupplementaryDocumentInformationControllerISpec extends Integratio
         val response: WSResponse = await(request().get())
         response.status shouldBe OK
         response.json shouldBe RetrieveSupplementaryDocumentInformationFixtures.mtdResponseJson
+        response.header("X-CorrelationId").nonEmpty shouldBe true
       }
     }
 
@@ -76,6 +77,7 @@ class RetrieveSupplementaryDocumentInformationControllerISpec extends Integratio
           val response: WSResponse = await(request().get())
           response.status shouldBe OK
           response.json shouldBe Json.toJson(RetrieveSupplementaryDocumentInformationResponse(expectedDocuments))
+          response.header("X-CorrelationId").nonEmpty shouldBe true
         }
 
       val input = List(
@@ -113,6 +115,7 @@ class RetrieveSupplementaryDocumentInformationControllerISpec extends Integratio
             val response: WSResponse = await(request().get())
             response.status shouldBe expectedStatus
             response.json shouldBe Json.toJson(expectedBody)
+            response.header("X-CorrelationId").nonEmpty shouldBe true
           }
         }
 
@@ -140,6 +143,7 @@ class RetrieveSupplementaryDocumentInformationControllerISpec extends Integratio
             val response: WSResponse = await(request().get())
             response.status shouldBe BAD_REQUEST
             response.json shouldBe Json.toJson(expectedBody)
+            response.header("X-CorrelationId").nonEmpty shouldBe true
           }
         }
 
@@ -172,6 +176,7 @@ class RetrieveSupplementaryDocumentInformationControllerISpec extends Integratio
             val response: WSResponse = await(request().get())
             response.status shouldBe expectedStatus
             response.json shouldBe Json.toJson(expectedBody)
+            response.header("X-CorrelationId").nonEmpty shouldBe true
           }
         }
 

@@ -82,6 +82,7 @@ class InitiateSupplementaryDocumentUploadControllerISpec extends IntegrationBase
             val response: WSResponse = await(request().post(mtdRequestBodyJson))
             response.status shouldBe expectedStatus
             response.json shouldBe Json.toJson(expectedBody)
+            response.header("X-CorrelationId").nonEmpty shouldBe true
           }
         }
 
@@ -110,6 +111,7 @@ class InitiateSupplementaryDocumentUploadControllerISpec extends IntegrationBase
 
             response.status shouldBe BAD_REQUEST
             response.json shouldBe Json.toJson(RedirectUrlFormatError.withPaths(fields.map(field => s"/$field")))
+            response.header("X-CorrelationId").nonEmpty shouldBe true
           }
         }
       }
@@ -132,6 +134,7 @@ class InitiateSupplementaryDocumentUploadControllerISpec extends IntegrationBase
             val response: WSResponse = await(request().post(mtdRequestBodyJson))
             response.status shouldBe expectedStatus
             response.json shouldBe Json.toJson(expectedBody)
+            response.header("X-CorrelationId").nonEmpty shouldBe true
           }
         }
         val input = List(
@@ -169,6 +172,7 @@ class InitiateSupplementaryDocumentUploadControllerISpec extends IntegrationBase
             val response: WSResponse = await(request().post(mtdRequestBodyJson))
             response.status shouldBe expectedStatus
             response.json shouldBe Json.toJson(expectedBody)
+            response.header("X-CorrelationId").nonEmpty shouldBe true
           }
         }
 
