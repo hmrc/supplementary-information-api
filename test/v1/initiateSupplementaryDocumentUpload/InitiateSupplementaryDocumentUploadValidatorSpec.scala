@@ -73,7 +73,9 @@ class InitiateSupplementaryDocumentUploadValidatorSpec extends UnitSpec {
       Seq("successRedirect", "errorRedirect").foreach { field =>
         Seq(
           "https://a.b",
-          "https://example.com:8443/path?key=value#fragment"
+          "https://example.com:8443/path?key=value#fragment",
+          "HTTPS://example.com",
+          "https://my-site.com"
         ).foreach { url =>
           s"$field contains a valid redirect of $url" in {
             validator(body = Some(validBody ++ Json.obj(field -> url))).isRight shouldBe true
@@ -93,12 +95,15 @@ class InitiateSupplementaryDocumentUploadValidatorSpec extends UnitSpec {
             "",
             " ",
             "http://example.com",
-            "HTTPS://example.com",
+            "HTTP://example.com",
             "www.example.com",
-            "https://example",
-            "https://example."
+            "https:///callback",
+            "https://user@example.com",
+            "https://user:pass@example.com",
+            "https://example.com/invalid path",
+            "https://example.com/%ZZ"
           ).foreach { url =>
-            s"reject $field not matching the regex: '$url'" in {
+            s"reject $field containing an invalid redirect URL: '$url'" in {
               validator(body = Some(validBody ++ Json.obj(field -> url))) shouldBe
                 error(RedirectUrlFormatError.withPath(s"/$field"))
             }
