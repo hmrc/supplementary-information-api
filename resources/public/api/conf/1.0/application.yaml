@@ -63,4 +63,6 @@ paths:
   {{#if (enabled "r23_upload_docs")}}
   /individuals/supplementary-information/document/{nino}/{taxYear}:
     $ref: "./supplementary_document_upload.yaml"
+  /individuals/supplementary-information/document/{nino}/{taxYear}/select:
+    $ref: "./update_supplementary_document_selection.yaml"
   {{/if}}
