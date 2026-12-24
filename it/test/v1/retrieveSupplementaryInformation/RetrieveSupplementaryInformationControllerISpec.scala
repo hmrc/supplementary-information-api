@@ -49,6 +49,7 @@ class RetrieveSupplementaryInformationControllerISpec extends IntegrationBaseSpe
         val response: WSResponse = await(request().get())
         response.status shouldBe OK
         response.json shouldBe RetrieveSupplementaryInformationFixtures.mtdResponseJson
+        response.header("X-CorrelationId").nonEmpty shouldBe true
       }
     }
 
@@ -69,6 +70,7 @@ class RetrieveSupplementaryInformationControllerISpec extends IntegrationBaseSpe
             val response: WSResponse = await(request().get())
             response.status shouldBe expectedStatus
             response.json shouldBe Json.toJson(expectedBody)
+            response.header("X-CorrelationId").nonEmpty shouldBe true
           }
         }
 
@@ -102,6 +104,7 @@ class RetrieveSupplementaryInformationControllerISpec extends IntegrationBaseSpe
             val response: WSResponse = await(request().get())
             response.status shouldBe expectedStatus
             response.json shouldBe Json.toJson(expectedBody)
+            response.header("X-CorrelationId").nonEmpty shouldBe true
           }
         }
 

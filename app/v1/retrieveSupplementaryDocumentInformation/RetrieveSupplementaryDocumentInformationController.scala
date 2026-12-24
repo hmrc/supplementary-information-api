@@ -32,7 +32,7 @@ class RetrieveSupplementaryDocumentInformationController @Inject() (
     validatorFactory: RetrieveSupplementaryDocumentInformationValidatorFactory,
     service: RetrieveSupplementaryDocumentInformationService,
     cc: ControllerComponents,
-    idGenerator: IdGenerator
+    val idGenerator: IdGenerator
 )(implicit ec: ExecutionContext, appConfig: AppConfig)
     extends AuthorisedController(cc) {
 

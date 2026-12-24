@@ -18,6 +18,7 @@ package api.controllers
 
 import api.config.AppConfig
 import api.config.Deprecation.HasDeprecationDates
+import api.controllers.ResultHeaders.withStandardApiHeaders
 import api.controllers.validators.Validator
 import api.models.errors.{ErrorWrapper, InternalError}
 import api.models.outcomes.ResponseWrapper
@@ -92,7 +93,7 @@ object RequestHandler {
     // Scoped as a private delegate so as to keep the logic completely separate from the configuration
     private object Delegate extends RequestHandler with Logging with RequestContextImplicits {
 
-      implicit class Response(result: Result)(implicit appConfig: AppConfig, apiVersion: Option[Version]) {
+      extension (result: Result)(using appConfig: AppConfig, apiVersion: Option[Version]) {
 
         private def withDeprecationHeaders: List[(String, String)] = apiVersion
           .map(appConfig.deprecationFor)
@@ -104,18 +105,8 @@ object RequestHandler {
           }
           .getOrElse(Nil)
 
-        def withApiHeaders(correlationId: String, responseHeaders: (String, String)*): Result = {
-
-          val headers =
-            responseHeaders ++
-              List(
-                "X-CorrelationId"        -> correlationId,
-                "X-Content-Type-Options" -> "nosniff"
-              ) ++
-              withDeprecationHeaders
-
-          result.copy(header = result.header.copy(headers = result.header.headers ++ headers))
-        }
+        private def withApiHeaders(correlationId: String, responseHeaders: (String, String)*): Result =
+          result.withStandardApiHeaders(correlationId).withHeaders(responseHeaders ++ withDeprecationHeaders*)
 
       }
 

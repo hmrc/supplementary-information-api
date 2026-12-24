@@ -17,10 +17,13 @@
 package api.controllers
 
 import api.config.{AppConfig, ConfigFeatureSwitches}
+import api.controllers.RequestContext.CorrelationIdKey
+import api.controllers.ResultHeaders.withStandardApiHeaders
 import api.models.auth.UserDetails
 import api.models.errors.MtdError
 import api.models.request.UserRequest
 import api.services.{EnrolmentsAuthService, MtdIdLookupService}
+import api.utils.IdGenerator
 import play.api.mvc.*
 import uk.gov.hmrc.http.HeaderCarrier
 import uk.gov.hmrc.play.bootstrap.backend.controller.BackendController
@@ -34,15 +37,14 @@ abstract class AuthorisedController(
 
   val authService: EnrolmentsAuthService
   val lookupService: MtdIdLookupService
+  val idGenerator: IdGenerator
 
   val endpointName: String
 
-  lazy val supportingAgentsAccessControlEnabled: Boolean = ConfigFeatureSwitches().supportingAgentsAccessControlEnabled
+  lazy private val supportingAgentsAccessControlEnabled: Boolean = ConfigFeatureSwitches().supportingAgentsAccessControlEnabled
 
-  lazy private val endpointAllowsSupportingAgents: Boolean = {
-    supportingAgentsAccessControlEnabled &&
-    appConfig.endpointAllowsSupportingAgents(endpointName)
-  }
+  lazy private val endpointAllowsSupportingAgents: Boolean =
+    supportingAgentsAccessControlEnabled && appConfig.endpointAllowsSupportingAgents(endpointName)
 
   def authorisedAction(nino: String): ActionBuilder[UserRequest, AnyContent] = new ActionBuilder[UserRequest, AnyContent] {
 
@@ -50,11 +52,9 @@ abstract class AuthorisedController(
 
     override protected def executionContext: ExecutionContext = cc.executionContext
 
-    def invokeBlockWithAuthCheck[A](
-        mtdId: String,
-        request: Request[A],
-        block: UserRequest[A] => Future[Result]
-    )(implicit headerCarrier: HeaderCarrier): Future[Result] = {
+    def invokeBlockWithAuthCheck[A](mtdId: String, request: Request[A], block: UserRequest[A] => Future[Result])(implicit
+        headerCarrier: HeaderCarrier,
+        correlationId: String): Future[Result] = {
 
       authService.authorised(mtdId, endpointAllowsSupportingAgents).flatMap[Result] {
         case Right(userDetails) =>
@@ -68,7 +68,10 @@ abstract class AuthorisedController(
 
       // Temporary workaround: prevent incorrect Content-Type values from being propagated downstream for requests
       // without a body until auth-client is updated to override them with application/json via setHeader.
-      val initialHc: HeaderCarrier = hc(request)
+      val initialHc: HeaderCarrier       = hc(request)
+      implicit val correlationId: String = request.attrs.get(CorrelationIdKey).getOrElse(idGenerator.generateCorrelationId)
+
+      val requestWithCorrelationId: Request[A] = request.addAttr(CorrelationIdKey, correlationId)
 
       implicit val headerCarrier: HeaderCarrier =
         if (request.hasBody) {
@@ -81,13 +84,15 @@ abstract class AuthorisedController(
 
       lookupService.lookup(nino).flatMap[Result] {
         case Right(mtdId) =>
-          invokeBlockWithAuthCheck(mtdId, request, block)
+          invokeBlockWithAuthCheck(mtdId, requestWithCorrelationId, block)
         case Left(mtdError) =>
           errorResponse(mtdError)
       }
     }
 
-    private def errorResponse[A](mtdError: MtdError): Future[Result] = Future.successful(Status(mtdError.httpStatus)(mtdError.asJson))
+    private def errorResponse[A](mtdError: MtdError)(implicit correlationId: String): Future[Result] =
+      Future.successful(Status(mtdError.httpStatus)(mtdError.asJson).withStandardApiHeaders(correlationId))
+
   }
 
 }
