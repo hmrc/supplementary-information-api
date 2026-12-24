@@ -94,3 +94,8 @@ object DocumentIdFormatError extends MtdError("FORMAT_DOCUMENT_ID", "The provide
 object SelectedFormatError extends MtdError("FORMAT_SELECTED", "The provided selected value is invalid", BAD_REQUEST)
 
 object StatusFormatError extends MtdError("FORMAT_STATUS", "The provided status is invalid", BAD_REQUEST)
+
+object RuleMaxDocumentsExceeded
+    extends MtdError("RULE_MAX_DOCUMENTS_EXCEEDED", "The number of selected documents for the tax year must not exceed 20", BAD_REQUEST)
+
+//object RuleDuplicateDocumentId extends MtdError("RULE_DUPLICATE_DOCUMENT_ID", )
