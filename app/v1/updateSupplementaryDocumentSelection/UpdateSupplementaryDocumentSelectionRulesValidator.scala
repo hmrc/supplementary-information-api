@@ -44,6 +44,8 @@ object UpdateSupplementaryDocumentSelectionRulesValidator extends RulesValidator
   }
 
   private def duplicateDocumentIdResolver(duplicateDocumentIds: Set[String], path: String): Resolver[DocumentId, DocumentId] = value =>
-    if (duplicateDocumentIds.contains(value.documentId)) Invalid(List(RuleDuplicateDocumentId.withPath(path))) else Valid(value)
+    val error = RuleDuplicateDocumentId.copy(message = s"The document ID '$value' is duplicated for multiple documents", paths = Some(Seq(path)))
+
+    if (duplicateDocumentIds.contains(value.documentId)) Invalid(List(error)) else Valid(value)
 
 }

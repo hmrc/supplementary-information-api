@@ -77,6 +77,31 @@ object UpdateSupplementaryDocumentSelectionFixtures {
     """.stripMargin
   )
 
+  val mtdRequestBodyMultipleDuplicateDocumentIdGroupsJson: JsValue = Json.parse(
+    """
+      |{
+      |  "documents": [
+      |    {
+      |      "documentId": "47d55539-7b37-4c9f-9b78-96aac5c28f27",
+      |      "selected": true
+      |    },
+      |    {
+      |      "documentId": "47d55539-7b37-4c9f-9b78-96aac5c28f27",
+      |      "selected": false
+      |    },
+      |    {
+      |      "documentId": "47d55539-7b37-4c9f-9b78-96aac5c28f28",
+      |      "selected": true
+      |    },
+      |    {
+      |      "documentId": "47d55539-7b37-4c9f-9b78-96aac5c28f28",
+      |      "selected": false
+      |    }
+      |  ]
+      |}
+     """.stripMargin
+  )
+
   val downstreamRequestBodyJson: JsValue = Json.parse(
     """
       |[
