@@ -33,7 +33,7 @@ class UpdateSupplementaryDocumentSelectionController @Inject() (
     service: UpdateSupplementaryDocumentSelectionService,
     validatorFactory: UpdateSupplementaryDocumentSelectionValidatorFactory,
     cc: ControllerComponents,
-    idGenerator: IdGenerator
+    val idGenerator: IdGenerator
 )(implicit ec: ExecutionContext, appConfig: AppConfig)
     extends AuthorisedController(cc) {
 

@@ -28,29 +28,37 @@ class ResolveDocumentIdSpec extends UnitSpec {
   "ResolveDocumentId" should {
     "return the parsed DocumentId" when {
       "given a valid document ID" in {
-        ResolveDocumentId(validDocumentId) shouldBe Valid(DocumentId(validDocumentId))
+        ResolveDocumentId(validDocumentId, None) shouldBe Valid(DocumentId(validDocumentId))
       }
 
       "given a valid document ID in an Option" in {
-        ResolveDocumentId(Some(validDocumentId)) shouldBe Valid(Some(DocumentId(validDocumentId)))
+        ResolveDocumentId(Some(validDocumentId), None) shouldBe Valid(Some(DocumentId(validDocumentId)))
       }
 
       "given an empty Option" in {
-        ResolveDocumentId(None) shouldBe Valid(None)
+        ResolveDocumentId(None, None) shouldBe Valid(None)
       }
     }
 
     "return a DocumentIdFormatError" when {
       "given an invalid document ID" in {
-        ResolveDocumentId("not-a-uuid") shouldBe Invalid(List(DocumentIdFormatError))
+        ResolveDocumentId("not-a-uuid", None) shouldBe Invalid(List(DocumentIdFormatError))
+      }
+
+      "given an invalid document ID with a path" in {
+        ResolveDocumentId("not-a-uuid", Some("/path/to/value")) shouldBe Invalid(List(DocumentIdFormatError.withPath("/path/to/value")))
       }
 
       "given an invalid document ID in an Option" in {
-        ResolveDocumentId(Some("not-a-uuid")) shouldBe Invalid(List(DocumentIdFormatError))
+        ResolveDocumentId(Some("not-a-uuid"), None) shouldBe Invalid(List(DocumentIdFormatError))
+      }
+
+      "given an invalid document ID in an Option with a path" in {
+        ResolveDocumentId(Some("not-a-uuid"), Some("/path/to/value")) shouldBe Invalid(List(DocumentIdFormatError.withPath("/path/to/value")))
       }
 
       "given an uppercase document ID" in {
-        ResolveDocumentId(validDocumentId.toUpperCase) shouldBe Invalid(List(DocumentIdFormatError))
+        ResolveDocumentId(validDocumentId.toUpperCase, None) shouldBe Invalid(List(DocumentIdFormatError))
       }
     }
   }

@@ -17,9 +17,13 @@
 package v1.updateSupplementaryDocumentSelection
 
 import api.controllers.validators.RulesValidator
-import api.models.errors.MtdError
+import api.controllers.validators.resolvers.ResolveDocumentId
+import api.controllers.validators.resolvers.ResolveDocumentId.Resolver
+import api.models.domain.DocumentId
+import api.models.errors.{MtdError, RuleDuplicateDocumentId}
 import cats.data.Validated
-import cats.data.Validated.Valid
+import cats.data.Validated.{Invalid, Valid}
+import cats.implicits.toFoldableOps
 import v1.updateSupplementaryDocumentSelection.model.request.UpdateSupplementaryDocumentSelectionRequestData
 
 object UpdateSupplementaryDocumentSelectionRulesValidator extends RulesValidator[UpdateSupplementaryDocumentSelectionRequestData] {
@@ -27,9 +31,19 @@ object UpdateSupplementaryDocumentSelectionRulesValidator extends RulesValidator
   def validateBusinessRules(
       parsed: UpdateSupplementaryDocumentSelectionRequestData): Validated[Seq[MtdError], UpdateSupplementaryDocumentSelectionRequestData] = {
 
-//    TODO: Add business rule validation
+    val allDocumentIds       = parsed.body.documents.map(_.documentId)
+    val duplicateDocumentIds = allDocumentIds.groupBy(identity).filter { case (_, count) => count.size > 1 }.keys.toSet
 
-    Valid(parsed)
+    allDocumentIds.zipWithIndex.traverse_ { case (id, index) => validateDocumentId(id, index, duplicateDocumentIds) }.onSuccess(parsed)
   }
+
+  private def validateDocumentId(documentId: String, index: Int, duplicateDocumentIds: Set[String]): Validated[Seq[MtdError], DocumentId] = {
+    val path = s"/documents/$index/documentId"
+
+    ResolveDocumentId(documentId, Some(path)).andThen(duplicateDocumentIdResolver(duplicateDocumentIds, path))
+  }
+
+  private def duplicateDocumentIdResolver(duplicateDocumentIds: Set[String], path: String): Resolver[DocumentId, DocumentId] = value =>
+    if (duplicateDocumentIds.contains(value.documentId)) Invalid(List(RuleDuplicateDocumentId.withPath(path))) else Valid(value)
 
 }

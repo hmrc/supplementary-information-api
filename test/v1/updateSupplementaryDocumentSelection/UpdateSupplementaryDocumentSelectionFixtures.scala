@@ -39,6 +39,44 @@ object UpdateSupplementaryDocumentSelectionFixtures {
     """.stripMargin
   )
 
+  val mtdRequestBodyInvalidDocumentIdJson: JsValue = Json.parse(
+    """
+      |{
+      |  "documents": [
+      |    {
+      |      "documentId": "47d55539-7b37-4c9f-9b78-96aac5c28f27",
+      |      "selected": true
+      |    },
+      |    {
+      |      "documentId": "invalid-1",
+      |      "selected": false
+      |    },
+      |    {
+      |      "documentId": "invalid-2",
+      |      "selected": false
+      |    }
+      |  ]
+      |}
+      """.stripMargin
+  )
+
+  val mtdRequestBodyDuplicateDocumentIdJson: JsValue = Json.parse(
+    """
+      |{
+      |  "documents": [
+      |    {
+      |      "documentId": "47d55539-7b37-4c9f-9b78-96aac5c28f27",
+      |      "selected": true
+      |    },
+      |    {
+      |      "documentId": "47d55539-7b37-4c9f-9b78-96aac5c28f27",
+      |      "selected": false
+      |    }
+      |  ]
+      |}
+    """.stripMargin
+  )
+
   val downstreamRequestBodyJson: JsValue = Json.parse(
     """
       |[

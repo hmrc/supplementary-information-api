@@ -101,6 +101,20 @@ class UpdateSupplementaryDocumentSelectionValidatorSpec extends UnitSpec with Js
       }
     }
 
+    "return DocumentIdFormatError" when {
+      "invalid document IDs are supplied" in new Test {
+        validate(body = mtdRequestBodyInvalidDocumentIdJson) shouldBe error(
+          DocumentIdFormatError.withPaths(Seq("/documents/1/documentId", "/documents/2/documentId")))
+      }
+    }
+
+    "return RuleDuplicateDocumentId" when {
+      "duplicate document IDs are supplied" in new Test {
+        validate(body = mtdRequestBodyDuplicateDocumentIdJson) shouldBe error(
+          RuleDuplicateDocumentId.withPaths(Seq("/documents/0/documentId", "/documents/1/documentId")))
+      }
+    }
+
   }
 
 }

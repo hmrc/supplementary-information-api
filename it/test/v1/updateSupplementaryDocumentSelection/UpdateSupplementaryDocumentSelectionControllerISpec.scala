@@ -27,6 +27,8 @@ import play.api.libs.ws.{WSRequest, WSResponse}
 import play.api.test.Helpers.*
 import v1.updateSupplementaryDocumentSelection.UpdateSupplementaryDocumentSelectionFixtures.{
   downstreamResponseBodyJson,
+  mtdRequestBodyDuplicateDocumentIdJson,
+  mtdRequestBodyInvalidDocumentIdJson,
   mtdRequestBodyJson,
   mtdResponseBodyJson
 }
@@ -84,13 +86,24 @@ class UpdateSupplementaryDocumentSelectionControllerISpec extends IntegrationBas
           }
         }
 
-        // TODO: Add tests for validation errors
         val input = List(
           ("AA1123A", "2026-27", mtdRequestBodyJson, BAD_REQUEST, NinoFormatError),
           ("AA123456A", "invalid", mtdRequestBodyJson, BAD_REQUEST, TaxYearFormatError),
           ("AA123456A", "2025-27", mtdRequestBodyJson, BAD_REQUEST, RuleTaxYearRangeInvalidError),
           ("AA123456A", "2025-26", mtdRequestBodyJson, BAD_REQUEST, RuleTaxYearNotSupportedError),
-          ("AA123456A", "2026-27", JsObject.empty, BAD_REQUEST, RuleIncorrectOrEmptyBodyError)
+          ("AA123456A", "2026-27", JsObject.empty, BAD_REQUEST, RuleIncorrectOrEmptyBodyError),
+          (
+            "AA123456A",
+            "2026-27",
+            mtdRequestBodyInvalidDocumentIdJson,
+            BAD_REQUEST,
+            DocumentIdFormatError.withPaths(Seq("/documents/1/documentId", "/documents/2/documentId"))),
+          (
+            "AA123456A",
+            "2026-27",
+            mtdRequestBodyDuplicateDocumentIdJson,
+            BAD_REQUEST,
+            RuleDuplicateDocumentId.withPaths(Seq("/documents/0/documentId", "/documents/1/documentId")))
         )
 
         input.foreach(validationErrorTest.tupled)
@@ -120,14 +133,16 @@ class UpdateSupplementaryDocumentSelectionControllerISpec extends IntegrationBas
         }
       }
 
-      // TODO: Add tests for remaining error codes
       val errors = List(
         (BAD_REQUEST, "1215", BAD_REQUEST, NinoFormatError),
         (BAD_REQUEST, "1117", BAD_REQUEST, TaxYearFormatError),
         (BAD_REQUEST, "1216", INTERNAL_SERVER_ERROR, InternalError),
         (BAD_REQUEST, "1000", INTERNAL_SERVER_ERROR, InternalError),
         (BAD_REQUEST, "UNMATCHED_STUB_ERROR", BAD_REQUEST, RuleIncorrectGovTestScenarioError),
-        (UNPROCESSABLE_ENTITY, "4200", BAD_REQUEST, RuleOutsideAmendmentWindowError)
+        (UNPROCESSABLE_ENTITY, "4200", BAD_REQUEST, RuleOutsideAmendmentWindowError),
+        (UNPROCESSABLE_ENTITY, "1099", INTERNAL_SERVER_ERROR, InternalError),
+        (UNPROCESSABLE_ENTITY, "1298", BAD_REQUEST, RuleMaxDocumentsExceeded),
+        (UNPROCESSABLE_ENTITY, "1299", BAD_REQUEST, RuleDuplicateDocumentId)
       )
 
       errors.foreach(serviceErrorTest.tupled)

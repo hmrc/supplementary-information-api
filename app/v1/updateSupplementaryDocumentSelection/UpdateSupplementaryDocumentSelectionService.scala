@@ -36,16 +36,15 @@ class UpdateSupplementaryDocumentSelectionService @Inject() (connector: UpdateSu
       .updateSupplementaryDocumentSelection(request)
       .map(_.leftMap(mapDownstreamErrors(errorMap)))
 
-  // TODO: Add correct errors
   private val errorMap: Map[String, MtdError] = Map(
     "1215" -> NinoFormatError,
     "1117" -> TaxYearFormatError,
     "4200" -> RuleOutsideAmendmentWindowError,
     "1298" -> RuleMaxDocumentsExceeded,
-    "1299" -> InternalError, // TODO: We validate this in the frontend and return the flagged file ID
+    "1299" -> RuleDuplicateDocumentId,
     "1216" -> InternalError,
     "1000" -> InternalError,
-    "1099" -> InternalError  // TODO: Clarify response for this error code
+    "1099" -> InternalError
   )
 
 }
