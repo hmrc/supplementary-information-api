@@ -103,7 +103,9 @@ class UpdateSupplementaryDocumentSelectionControllerISpec extends IntegrationBas
             "2026-27",
             mtdRequestBodyDuplicateDocumentIdJson,
             BAD_REQUEST,
-            RuleDuplicateDocumentId.withPaths(Seq("/documents/0/documentId", "/documents/1/documentId")))
+            RuleDuplicateDocumentId
+              .copy(message = "The document ID '47d55539-7b37-4c9f-9b78-96aac5c28f27' is duplicated for multiple documents")
+              .withPaths(Seq("/documents/0/documentId", "/documents/1/documentId")))
         )
 
         input.foreach(validationErrorTest.tupled)
