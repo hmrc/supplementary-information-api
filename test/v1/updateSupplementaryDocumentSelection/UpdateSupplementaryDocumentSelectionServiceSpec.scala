@@ -60,8 +60,11 @@ class UpdateSupplementaryDocumentSelectionServiceSpec extends ServiceSpec {
         "1215" -> NinoFormatError,
         "1117" -> TaxYearFormatError,
         "4200" -> RuleOutsideAmendmentWindowError,
+        "1298" -> RuleMaxDocumentsExceeded,
+        "1299" -> RuleDuplicateDocumentId,
         "1216" -> InternalError,
-        "1000" -> InternalError
+        "1000" -> InternalError,
+        "1099" -> InternalError
       )
 
       errorMap.foreach(args => serviceError.tupled(args))
