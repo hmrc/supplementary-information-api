@@ -17,22 +17,20 @@
 package v1.initiateSupplementaryDocumentUpload
 
 import api.controllers.validators.RulesValidator
-import api.controllers.validators.resolvers.ResolveStringPattern
+import api.controllers.validators.resolvers.ResolveRedirectUrl
 import api.models.errors.{MtdError, RedirectUrlFormatError}
 import cats.data.Validated
 import v1.initiateSupplementaryDocumentUpload.model.request.InitiateSupplementaryDocumentUploadRequestData
 
 object InitiateSupplementaryDocumentUploadRulesValidator extends RulesValidator[InitiateSupplementaryDocumentUploadRequestData] {
 
-  private val redirectUrlRegex = """^https://\w+(\.\w+)+.*$""".r
-
   def validateBusinessRules(
       parsed: InitiateSupplementaryDocumentUploadRequestData): Validated[Seq[MtdError], InitiateSupplementaryDocumentUploadRequestData] =
     parsed.body
       .fold(valid) { body =>
         combine(
-          ResolveStringPattern(body.successRedirect, redirectUrlRegex, RedirectUrlFormatError.withPath("/successRedirect")),
-          ResolveStringPattern(body.errorRedirect, redirectUrlRegex, RedirectUrlFormatError.withPath("/errorRedirect"))
+          ResolveRedirectUrl(body.successRedirect, RedirectUrlFormatError.withPath("/successRedirect")),
+          ResolveRedirectUrl(body.errorRedirect, RedirectUrlFormatError.withPath("/errorRedirect"))
         )
       }
       .onSuccess(parsed)

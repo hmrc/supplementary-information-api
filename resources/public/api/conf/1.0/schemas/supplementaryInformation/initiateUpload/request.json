@@ -5,15 +5,13 @@
     "successRedirect": {
       "type": "string",
       "format": "uri",
-      "description": "The success redirect URL to redirect to after the file has been successfully uploaded.",
-      "pattern": "^https://\\w+(\\.\\w+)+.*$",
+      "description": "The success redirect URL to redirect to after the file has been successfully uploaded. It must be a valid URI with an HTTPS scheme and a host, and must not contain a user-info subcomponent.",
       "example": "https://myservice.com/nextPage"
     },
     "errorRedirect": {
       "type": "string",
       "format": "uri",
-      "description": "The error redirect URL to redirect to if an error is encountered during upload.",
-      "pattern": "^https://\\w+(\\.\\w+)+.*$",
+      "description": "The error redirect URL to redirect to if an error is encountered during upload. It must be a valid URI with an HTTPS scheme and a host, and must not contain a user-info subcomponent.",
       "example": "https://myservice.com/errorPage"
     }
   },

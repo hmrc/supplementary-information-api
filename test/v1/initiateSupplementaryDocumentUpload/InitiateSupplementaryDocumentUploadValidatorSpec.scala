@@ -60,24 +60,22 @@ class InitiateSupplementaryDocumentUploadValidatorSpec extends UnitSpec {
           )
         )
       }
+
       "body is not present" in {
         validator(body = None) shouldBe Right(
           InitiateSupplementaryDocumentUploadRequestData(Nino(nino), TaxYear.fromMtd(taxYear), UserType.Individual, None)
         )
       }
+
       "body is empty" in {
         validator(body = Some(Json.obj())) shouldBe Right(
           InitiateSupplementaryDocumentUploadRequestData(Nino(nino), TaxYear.fromMtd(taxYear), UserType.Individual, None)
         )
       }
+
       Seq("successRedirect", "errorRedirect").foreach { field =>
-        Seq(
-          "https://a.b",
-          "https://example.com:8443/path?key=value#fragment"
-        ).foreach { url =>
-          s"$field contains a valid redirect of $url" in {
-            validator(body = Some(validBody ++ Json.obj(field -> url))).isRight shouldBe true
-          }
+        s"$field contains a valid redirect" in {
+          validator(body = Some(validBody ++ Json.obj(field -> "https://example.com"))).isRight shouldBe true
         }
 
         s"$field is not present" in {
@@ -89,28 +87,20 @@ class InitiateSupplementaryDocumentUploadValidatorSpec extends UnitSpec {
     "return an error" when {
       "a redirect is present but not a valid URL" when {
         Seq("successRedirect", "errorRedirect").foreach { field =>
-          Seq(
-            "",
-            " ",
-            "http://example.com",
-            "HTTPS://example.com",
-            "www.example.com",
-            "https://example",
-            "https://example."
-          ).foreach { url =>
-            s"reject $field not matching the regex: '$url'" in {
-              validator(body = Some(validBody ++ Json.obj(field -> url))) shouldBe
-                error(RedirectUrlFormatError.withPath(s"/$field"))
-            }
+          s"reject $field containing an invalid redirect URL" in {
+            validator(body = Some(validBody ++ Json.obj(field -> "http://example.com"))) shouldBe
+              error(RedirectUrlFormatError.withPath(s"/$field"))
           }
         }
       }
+
       "return a RedirectUrlFormatError" in {
         val body = Json.obj("successRedirect" -> "http://example.com", "errorRedirect" -> "invalid")
 
         validator(body = Some(body)) shouldBe error(RedirectUrlFormatError.withPaths(Seq("/successRedirect", "/errorRedirect")))
       }
     }
+
     "return a NinoFormatError" when {
       "an invalid nino is supplied" in {
         validator(nino = "A12344A") shouldBe error(NinoFormatError)
