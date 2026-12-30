@@ -42,6 +42,12 @@ class ResolveRedirectUrlSpec extends UnitSpec {
         result shouldBe Valid("https://my-site.com")
       }
 
+      "given a localhost URL with a port" in {
+        val url    = "https://localhost:8080"
+        val result = resolveRedirectUrl(url)
+        result shouldBe Valid(url)
+      }
+
       "given a URL containing a path and query parameters" in {
         val url    = "https://example.com/callback?code=123"
         val result = resolveRedirectUrl(url)
@@ -61,6 +67,18 @@ class ResolveRedirectUrlSpec extends UnitSpec {
       "given a valid URL via the companion object apply method" in {
         val result = ResolveRedirectUrl("https://example.com", RedirectUrlFormatError)
         result shouldBe Valid("https://example.com")
+      }
+
+      "given a short hostname" in {
+        val url    = "https://a.b"
+        val result = resolveRedirectUrl(url)
+        result shouldBe Valid(url)
+      }
+
+      "given a URL containing a port, path, query and fragment" in {
+        val url    = "https://example.com:8443/path?key=value#fragment"
+        val result = resolveRedirectUrl(url)
+        result shouldBe Valid(url)
       }
     }
 
@@ -113,6 +131,21 @@ class ResolveRedirectUrlSpec extends UnitSpec {
 
       "given an invalid URL via the companion object apply method" in {
         val result = ResolveRedirectUrl("http://example.com", RedirectUrlFormatError)
+        result shouldBe Invalid(List(RedirectUrlFormatError))
+      }
+
+      "given a whitespace-only URL" in {
+        val result = resolveRedirectUrl(" ")
+        result shouldBe Invalid(List(RedirectUrlFormatError))
+      }
+
+      "given an uppercase HTTP scheme" in {
+        val result = resolveRedirectUrl("HTTP://example.com")
+        result shouldBe Invalid(List(RedirectUrlFormatError))
+      }
+
+      "given a URL without a scheme using www" in {
+        val result = resolveRedirectUrl("www.example.com")
         result shouldBe Invalid(List(RedirectUrlFormatError))
       }
     }
