@@ -2,5 +2,6 @@ GET        /:nino/:taxYear     v1.retrieveSupplementaryInformation.RetrieveSuppl
 PUT        /:nino/:taxYear     v1.createAmendSupplementaryInformation.CreateAmendSupplementaryInformationController.createAmend(nino: String, taxYear: String)
 DELETE     /:nino/:taxYear     v1.deleteSupplementaryInformation.DeleteSupplementaryInformationController.delete(nino: String, taxYear: String)
 
-POST        /document/:nino/:taxYear     v1.initiateSupplementaryDocumentUpload.InitiateSupplementaryDocumentUploadController.initiate(nino: String, taxYear: String)
-GET         /document/:nino/:taxYear     v1.retrieveSupplementaryDocumentInformation.RetrieveSupplementaryDocumentInformationController.retrieve(nino: String, taxYear: String, documentId: Option[String], selected: Option[String], status: Seq[String])
+POST        /document/:nino/:taxYear           v1.initiateSupplementaryDocumentUpload.InitiateSupplementaryDocumentUploadController.initiate(nino: String, taxYear: String)
+GET         /document/:nino/:taxYear           v1.retrieveSupplementaryDocumentInformation.RetrieveSupplementaryDocumentInformationController.retrieve(nino: String, taxYear: String, documentId: Option[String], selected: Option[String], status: Seq[String])
+PATCH       /document/:nino/:taxYear/select    v1.updateSupplementaryDocumentSelection.UpdateSupplementaryDocumentSelectionController.update(nino: String, taxYear: String)

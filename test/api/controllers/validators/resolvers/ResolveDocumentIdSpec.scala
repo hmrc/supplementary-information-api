@@ -45,6 +45,10 @@ class ResolveDocumentIdSpec extends UnitSpec {
         ResolveDocumentId("not-a-uuid") shouldBe Invalid(List(DocumentIdFormatError))
       }
 
+      "given an invalid document ID with a path" in {
+        ResolveDocumentId("not-a-uuid", "/path/to/value") shouldBe Invalid(List(DocumentIdFormatError.withPath("/path/to/value")))
+      }
+
       "given an invalid document ID in an Option" in {
         ResolveDocumentId(Some("not-a-uuid")) shouldBe Invalid(List(DocumentIdFormatError))
       }

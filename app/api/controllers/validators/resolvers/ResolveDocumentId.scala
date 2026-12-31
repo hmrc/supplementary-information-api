@@ -27,13 +27,16 @@ object ResolveDocumentId extends ResolverSupport {
 
   private val documentIdRegex: Regex = "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$".r
 
-  private val resolver: Resolver[String, DocumentId] = value =>
-    if (documentIdRegex.matches(value)) Valid(DocumentId(value)) else Invalid(List(DocumentIdFormatError))
+  private def resolver(error: MtdError): Resolver[String, DocumentId] = value =>
+    if (documentIdRegex.matches(value)) Valid(DocumentId(value)) else Invalid(List(error))
 
   def apply(value: String): Validated[Seq[MtdError], DocumentId] =
-    resolver(value)
+    resolver(DocumentIdFormatError)(value)
+
+  def apply(value: String, path: String): Validated[Seq[MtdError], DocumentId] =
+    resolver(DocumentIdFormatError.withPath(path))(value)
 
   def apply(value: Option[String]): Validated[Seq[MtdError], Option[DocumentId]] =
-    resolver.resolveOptionally(value)
+    resolver(DocumentIdFormatError).resolveOptionally(value)
 
 }
