@@ -19,13 +19,13 @@ package api.connectors
 import api.config.{BasicAuthDownstreamConfig, MockAppConfig}
 import api.mocks.MockHttpClient
 import api.utils.UnitSpec
-import com.google.common.base.Charsets
 import org.scalamock.handlers.CallHandler
 import play.api.http.{HeaderNames, MimeTypes, Status}
 import play.api.libs.json.{Json, Writes}
 import uk.gov.hmrc.http.HeaderCarrier
 
 import java.net.URL
+import java.nio.charset.StandardCharsets
 import java.util.Base64
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -119,7 +119,7 @@ trait ConnectorSpec extends UnitSpec with Status with MimeTypes with HeaderNames
     private val clientSecret = "clientSecret"
 
     private val token =
-      Base64.getEncoder.encodeToString(s"$clientId:$clientSecret".getBytes(Charsets.UTF_8))
+      Base64.getEncoder.encodeToString(s"$clientId:$clientSecret".getBytes(StandardCharsets.UTF_8))
 
     private val environment = "hip-environment"
 

@@ -17,8 +17,8 @@
 package api.connectors
 
 import api.config.BasicAuthDownstreamConfig
-import com.google.common.base.Charsets
 
+import java.nio.charset.StandardCharsets
 import java.util.Base64
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -64,7 +64,8 @@ object DownstreamStrategy {
     override def baseUrl: String = downstreamConfig.baseUrl
 
     override def contractHeaders(correlationId: String)(implicit ec: ExecutionContext): Future[Seq[(String, String)]] = {
-      val encodedToken = Base64.getEncoder.encodeToString(s"${downstreamConfig.clientId}:${downstreamConfig.clientSecret}".getBytes(Charsets.UTF_8))
+      val encodedToken =
+        Base64.getEncoder.encodeToString(s"${downstreamConfig.clientId}:${downstreamConfig.clientSecret}".getBytes(StandardCharsets.UTF_8))
 
       Future.successful(
         List(
