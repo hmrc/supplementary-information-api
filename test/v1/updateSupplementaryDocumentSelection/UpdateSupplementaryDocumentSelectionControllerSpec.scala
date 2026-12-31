@@ -22,7 +22,7 @@ import api.models.errors.{ErrorWrapper, NinoFormatError, RuleOutsideAmendmentWin
 import api.models.outcomes.ResponseWrapper
 import play.api.Configuration
 import play.api.mvc.Result
-import play.api.test.Helpers.PUT
+import play.api.test.Helpers.PATCH
 import v1.updateSupplementaryDocumentSelection.UpdateSupplementaryDocumentSelectionFixtures.*
 import v1.updateSupplementaryDocumentSelection.model.request.UpdateSupplementaryDocumentSelectionRequestData
 
@@ -83,7 +83,7 @@ class UpdateSupplementaryDocumentSelectionControllerSpec
     MockedAppConfig.endpointAllowsSupportingAgents(controller.endpointName).anyNumberOfTimes() returns false
 
     protected def callController(): Future[Result] =
-      controller.update(validNino, taxYear)(fakeRequest.withBody(mtdRequestBodyJson).withMethod(PUT))
+      controller.update(validNino, taxYear)(fakeRequest.withBody(mtdRequestBodyJson).withMethod(PATCH))
 
     protected val requestData: UpdateSupplementaryDocumentSelectionRequestData =
       UpdateSupplementaryDocumentSelectionRequestData(Nino(validNino), TaxYear.fromMtd(taxYear), requestBodyModel)
