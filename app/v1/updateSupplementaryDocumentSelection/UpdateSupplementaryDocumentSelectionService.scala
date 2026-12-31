@@ -40,8 +40,8 @@ class UpdateSupplementaryDocumentSelectionService @Inject() (connector: UpdateSu
     "1215" -> NinoFormatError,
     "1117" -> TaxYearFormatError,
     "4200" -> RuleOutsideAmendmentWindowError,
-    "1298" -> RuleMaxDocumentsExceeded,
-    "1299" -> RuleDuplicateDocumentId,
+    "1298" -> RuleMaxDocumentsExceededError,
+    "1299" -> RuleDuplicateDocumentIdError,
     "1216" -> InternalError,
     "1000" -> InternalError,
     "1099" -> InternalError

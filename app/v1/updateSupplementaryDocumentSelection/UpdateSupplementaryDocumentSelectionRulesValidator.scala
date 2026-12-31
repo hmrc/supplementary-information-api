@@ -18,34 +18,34 @@ package v1.updateSupplementaryDocumentSelection
 
 import api.controllers.validators.RulesValidator
 import api.controllers.validators.resolvers.ResolveDocumentId
-import api.controllers.validators.resolvers.ResolveDocumentId.Resolver
-import api.models.domain.DocumentId
-import api.models.errors.{MtdError, RuleDuplicateDocumentId}
+import api.models.errors.{MtdError, RuleDuplicateDocumentIdError}
 import cats.data.Validated
-import cats.data.Validated.{Invalid, Valid}
-import cats.implicits.toFoldableOps
-import v1.updateSupplementaryDocumentSelection.model.request.UpdateSupplementaryDocumentSelectionRequestData
+import cats.data.Validated.Invalid
+import cats.implicits.toTraverseOps
+import v1.updateSupplementaryDocumentSelection.model.request.{Document, UpdateSupplementaryDocumentSelectionRequestData}
 
 object UpdateSupplementaryDocumentSelectionRulesValidator extends RulesValidator[UpdateSupplementaryDocumentSelectionRequestData] {
 
   def validateBusinessRules(
       parsed: UpdateSupplementaryDocumentSelectionRequestData): Validated[Seq[MtdError], UpdateSupplementaryDocumentSelectionRequestData] = {
 
-    val allDocumentIds       = parsed.body.documents.map(_.documentId)
-    val duplicateDocumentIds = allDocumentIds.groupBy(identity).filter { case (_, count) => count.size > 1 }.keys.toSet
-
-    allDocumentIds.zipWithIndex.traverse_ { case (id, index) => validateDocumentId(id, index, duplicateDocumentIds) }.onSuccess(parsed)
+    validateDocuments(parsed.body.documents).onSuccess(parsed)
   }
 
-  private def validateDocumentId(documentId: String, index: Int, duplicateDocumentIds: Set[String]): Validated[Seq[MtdError], DocumentId] = {
-    val path = s"/documents/$index/documentId"
+  private def validateDocuments(documents: List[Document]): Validated[Seq[MtdError], Unit] = {
+    val documentIdsZippedWithPath = documents.zipWithIndex.map({ case (document, index) => (document.documentId, s"/documents/$index/documentId") })
 
-    ResolveDocumentId(documentId, Some(path)).andThen(duplicateDocumentIdResolver(duplicateDocumentIds, path))
+    val validatedDocumentIdFormats = documentIdsZippedWithPath.map({ case (id, path) => ResolveDocumentId(id, path) }).sequence
+
+    val validatedDocumentIdDuplicates =
+      documentIdsZippedWithPath
+        .groupMap(_._1)(_._2)
+        .collect {
+          case (id, paths) if paths.size > 1 => Invalid(List(RuleDuplicateDocumentIdError.forDuplicatedIdsAndPaths(id, paths)))
+        }
+        .toSeq
+
+    (validatedDocumentIdFormats +: validatedDocumentIdDuplicates).sequence.andThen(_ => valid)
   }
-
-  private def duplicateDocumentIdResolver(duplicateDocumentIds: Set[String], path: String): Resolver[DocumentId, DocumentId] = value =>
-    val error = RuleDuplicateDocumentId.copy(message = s"The document ID '$value' is duplicated for multiple documents", paths = Some(Seq(path)))
-
-    if (duplicateDocumentIds.contains(value.documentId)) Invalid(List(error)) else Valid(value)
 
 }

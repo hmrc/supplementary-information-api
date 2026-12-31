@@ -111,7 +111,7 @@ class UpdateSupplementaryDocumentSelectionValidatorSpec extends UnitSpec with Js
     "return RuleDuplicateDocumentId" when {
       "duplicate document IDs are supplied" in new Test {
         validate(body = mtdRequestBodyDuplicateDocumentIdJson) shouldBe error(
-          RuleDuplicateDocumentId
+          RuleDuplicateDocumentIdError
             .withPaths(Seq("/documents/0/documentId", "/documents/1/documentId"))
             .copy(message = "The document ID '47d55539-7b37-4c9f-9b78-96aac5c28f27' is duplicated for multiple documents"))
       }
@@ -122,10 +122,10 @@ class UpdateSupplementaryDocumentSelectionValidatorSpec extends UnitSpec with Js
             correlationId,
             BadRequestError,
             Some(Seq(
-              RuleDuplicateDocumentId
+              RuleDuplicateDocumentIdError
                 .withPaths(Seq("/documents/0/documentId", "/documents/1/documentId"))
                 .copy(message = "The document ID '47d55539-7b37-4c9f-9b78-96aac5c28f27' is duplicated for multiple documents"),
-              RuleDuplicateDocumentId
+              RuleDuplicateDocumentIdError
                 .withPaths(Seq("/documents/2/documentId", "/documents/3/documentId"))
                 .copy(message = "The document ID '47d55539-7b37-4c9f-9b78-96aac5c28f28' is duplicated for multiple documents")
             ))

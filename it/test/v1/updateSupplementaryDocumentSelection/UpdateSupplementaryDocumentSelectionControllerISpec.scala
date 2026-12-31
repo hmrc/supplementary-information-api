@@ -103,7 +103,7 @@ class UpdateSupplementaryDocumentSelectionControllerISpec extends IntegrationBas
             "2026-27",
             mtdRequestBodyDuplicateDocumentIdJson,
             BAD_REQUEST,
-            RuleDuplicateDocumentId
+            RuleDuplicateDocumentIdError
               .copy(message = "The document ID '47d55539-7b37-4c9f-9b78-96aac5c28f27' is duplicated for multiple documents")
               .withPaths(Seq("/documents/0/documentId", "/documents/1/documentId")))
         )
@@ -143,8 +143,8 @@ class UpdateSupplementaryDocumentSelectionControllerISpec extends IntegrationBas
         (BAD_REQUEST, "UNMATCHED_STUB_ERROR", BAD_REQUEST, RuleIncorrectGovTestScenarioError),
         (UNPROCESSABLE_ENTITY, "4200", BAD_REQUEST, RuleOutsideAmendmentWindowError),
         (UNPROCESSABLE_ENTITY, "1099", INTERNAL_SERVER_ERROR, InternalError),
-        (UNPROCESSABLE_ENTITY, "1298", BAD_REQUEST, RuleMaxDocumentsExceeded),
-        (UNPROCESSABLE_ENTITY, "1299", BAD_REQUEST, RuleDuplicateDocumentId)
+        (UNPROCESSABLE_ENTITY, "1298", BAD_REQUEST, RuleMaxDocumentsExceededError),
+        (UNPROCESSABLE_ENTITY, "1299", BAD_REQUEST, RuleDuplicateDocumentIdError)
       )
 
       errors.foreach(serviceErrorTest.tupled)

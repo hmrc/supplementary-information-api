@@ -95,7 +95,15 @@ object SelectedFormatError extends MtdError("FORMAT_SELECTED", "The provided sel
 
 object StatusFormatError extends MtdError("FORMAT_STATUS", "The provided status is invalid", BAD_REQUEST)
 
-object RuleMaxDocumentsExceeded
+object RuleMaxDocumentsExceededError
     extends MtdError("RULE_MAX_DOCUMENTS_EXCEEDED", "The number of selected documents for the tax year must not exceed 20", BAD_REQUEST)
 
-object RuleDuplicateDocumentId extends MtdError("RULE_DUPLICATE_DOCUMENT_ID", "The document ID is duplicated for multiple documents", BAD_REQUEST)
+object RuleDuplicateDocumentIdError
+    extends MtdError("RULE_DUPLICATE_DOCUMENT_ID", "The document ID is duplicated for multiple documents", BAD_REQUEST) {
+
+  def forDuplicatedIdsAndPaths(id: String, paths: Seq[String]): MtdError = copy(
+    message = s"The document ID '$id' is duplicated for multiple documents",
+    paths = Some(paths)
+  )
+
+}

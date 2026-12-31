@@ -40,7 +40,7 @@ class RetrieveSupplementaryDocumentInformationValidator(
     (
       ResolveNino(nino),
       resolveTaxYear(taxYear),
-      ResolveDocumentId(documentId, None),
+      ResolveDocumentId(documentId),
       ResolveBoolean(selected, SelectedFormatError),
       ResolveStatus(status)
     ).mapN(RetrieveSupplementaryDocumentInformationRequestData.apply)
