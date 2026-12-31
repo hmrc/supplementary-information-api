@@ -1,0 +1,21 @@
+{
+  "documents": [
+    {
+      "documentId": "47d55539-7b37-4c9f-9b78-96aac5c28f27",
+      "selectionUpdateStatus": "success"
+    },
+    {
+      "documentId": "33ad0df6-1d94-4889-9f29-71576a1691ca",
+      "selectionUpdateStatus": "success"
+    },
+    {
+      "documentId": "25b1fafb-480d-40fb-b47c-b093360493f8",
+      "selectionUpdateStatus": "failed",
+      "selectionUpdateFailureReason": "a failure reason"
+    },
+    {
+      "documentId": "48f1acc6-8a21-477f-a082-e3a10fb8412f",
+      "selectionUpdateStatus": "success"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "properties": {
+    "documents": {
+      "description": "An array containing the supporting documents to select or deselect for the specified tax year and National Insurance number.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "documentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The unique document identifier.",
+            "example": "47d55539-7b37-4c9f-9b78-96aac5c28f27"
+          },
+          "selected": {
+            "type": "boolean",
+            "description": "The uploaded document status. True means that it is to be included in the tax return.",
+            "example": true
+          }
+        },
+        "required": ["documentId", "selected"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["documents"],
+  "additionalProperties": false
+}

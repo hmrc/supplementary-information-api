@@ -82,6 +82,18 @@ components:
         code: RULE_OUTSIDE_AMENDMENT_WINDOW
         message: You are outside the amendment window
 
+    ruleMaxDocumentsExceeded:
+      description: The number of selected documents for the tax year exceeds the maximum of 20.
+      value:
+        code: RULE_MAX_DOCUMENTS_EXCEEDED
+        message: The number of selected documents for the tax year must not exceed 20
+
+    ruleDuplicateDocumentId:
+      description: You cannot supply the same document ID for multiple documents.
+      value:
+        code: RULE_DUPLICATE_DOCUMENT_ID
+        message: The document ID '47d55539-7b37-4c9f-9b78-96aac5c28f27' is duplicated for multiple documents
+
     # 403
 
     clientOrAgentNotAuthorised:
